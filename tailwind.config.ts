@@ -57,6 +57,16 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        lia: {
+          glow: "hsl(var(--lia-glow))",
+          "glow-secondary": "hsl(var(--lia-glow-secondary))",
+          surface: "hsl(var(--lia-surface))",
+          "surface-elevated": "hsl(var(--lia-surface-elevated))",
+          pulse: "hsl(var(--lia-pulse))",
+          listening: "hsl(var(--lia-listening))",
+          thinking: "hsl(var(--lia-thinking))",
+          speaking: "hsl(var(--lia-speaking))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -65,20 +75,12 @@ export default {
       },
       keyframes: {
         "accordion-down": {
-          from: {
-            height: "0",
-          },
-          to: {
-            height: "var(--radix-accordion-content-height)",
-          },
+          from: { height: "0" },
+          to: { height: "var(--radix-accordion-content-height)" },
         },
         "accordion-up": {
-          from: {
-            height: "var(--radix-accordion-content-height)",
-          },
-          to: {
-            height: "0",
-          },
+          from: { height: "var(--radix-accordion-content-height)" },
+          to: { height: "0" },
         },
       },
       animation: {
