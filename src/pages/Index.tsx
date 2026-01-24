@@ -6,113 +6,88 @@ import { StatusIndicator } from "@/components/StatusIndicator";
 import { ChatInput } from "@/components/ChatInput";
 import { ChatMessage } from "@/components/ChatMessage";
 import { WaveformVisualizer } from "@/components/WaveformVisualizer";
-import { Sparkles } from "lucide-react";
-
-interface Message {
-  id: string;
-  text: string;
-  isUser: boolean;
-  timestamp: string;
-}
+import { MemoryPanel } from "@/components/MemoryPanel";
+import { DocumentPanel } from "@/components/DocumentPanel";
+import { useLiaChat } from "@/hooks/useLiaChat";
+import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
+import { Sparkles, Brain, FileText, Volume2, VolumeX } from "lucide-react";
+import { toast } from "sonner";
 
 const Index = () => {
-  const [state, setState] = useState<LiaState>("idle");
-  const [mode, setMode] = useState<AssistantMode>("default");
-  const [isListening, setIsListening] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      text: "Hello! I'm LIA, your personal AI assistant. Say \"Hey LIA\" or click the microphone to start talking with me.",
-      isUser: false,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    },
-  ]);
+  const {
+    messages,
+    memories,
+    documents,
+    mode,
+    state,
+    isLoading,
+    setMode,
+    setState,
+    sendMessage,
+    saveDocument,
+    clearMemory,
+    stopSpeaking,
+  } = useLiaChat();
 
-  // Simulate state changes for demo
-  const simulateResponse = useCallback(async (userMessage: string) => {
-    // Check for mode commands
-    const lowerMessage = userMessage.toLowerCase();
-    
-    if (lowerMessage.includes("study mode") || lowerMessage.includes("help me study") || lowerMessage.includes("teach me")) {
-      setMode("study");
-    } else if (lowerMessage.includes("focus mode")) {
-      setMode("focus");
-    }
+  const [isMemoryPanelOpen, setIsMemoryPanelOpen] = useState(false);
+  const [isDocumentPanelOpen, setIsDocumentPanelOpen] = useState(false);
+  const [interimTranscript, setInterimTranscript] = useState("");
+  const [isMuted, setIsMuted] = useState(false);
 
-    // Thinking state
-    setState("thinking");
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    // Speaking state
-    setState("speaking");
-    
-    // Generate response based on mode and message
-    let response = "";
-    
-    if (lowerMessage.includes("hey lia") || lowerMessage.includes("lia")) {
-      response = "Yes, I'm here. What can I help you with?";
-    } else if (mode === "study") {
-      response = "I'm in study mode. Let me explain that step by step for you. What topic would you like to explore?";
-    } else if (mode === "focus") {
-      response = "Got it. Let's stay focused.";
-    } else {
-      response = "I understand. Let me help you with that. Is there anything specific you'd like me to clarify?";
-    }
-    
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      text: response,
-      isUser: false,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    
-    setMessages(prev => [...prev, newMessage]);
-    
-    // Return to idle after speaking
-    await new Promise(resolve => setTimeout(resolve, 2000));
+  const handleVoiceTranscript = useCallback((text: string) => {
+    setInterimTranscript("");
     setState("idle");
-  }, [mode]);
-
-  const handleSendMessage = useCallback((text: string) => {
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      text,
-      isUser: true,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
     
-    setMessages(prev => [...prev, userMessage]);
-    simulateResponse(text);
-  }, [simulateResponse]);
+    // Check for wake word
+    const lowerText = text.toLowerCase();
+    if (lowerText.includes("hey lia") || lowerText.includes("lia")) {
+      toast.success("Yes, I'm here. What can I help you with?");
+    }
+    
+    sendMessage(text);
+  }, [sendMessage, setState]);
 
-  const handleVoiceToggle = useCallback(() => {
-    setIsListening(prev => {
-      const newState = !prev;
-      if (newState) {
-        setState("listening");
-        // Simulate voice input after 3 seconds
-        setTimeout(() => {
-          setIsListening(false);
-          handleSendMessage("Hey LIA, how are you today?");
-        }, 3000);
-      } else {
-        setState("idle");
-      }
-      return newState;
-    });
-  }, [handleSendMessage]);
+  const handleInterimTranscript = useCallback((text: string) => {
+    setInterimTranscript(text);
+  }, []);
 
-  // Update listening state
+  const { isListening, isSupported, toggleListening, stopListening } = useVoiceRecognition({
+    onTranscript: handleVoiceTranscript,
+    onInterimTranscript: handleInterimTranscript,
+    continuous: false,
+    language: "en-US",
+  });
+
+  // Sync listening state with LIA state
   useEffect(() => {
     if (isListening) {
       setState("listening");
+    } else if (state === "listening") {
+      setState("idle");
     }
-  }, [isListening]);
+  }, [isListening, state, setState]);
+
+  const handleVoiceToggle = useCallback(() => {
+    if (!isSupported) {
+      toast.error("Voice recognition is not supported in your browser.");
+      return;
+    }
+    toggleListening();
+  }, [isSupported, toggleListening]);
+
+  const handleMuteToggle = useCallback(() => {
+    setIsMuted(prev => {
+      if (!prev) {
+        stopSpeaking();
+      }
+      return !prev;
+    });
+  }, [stopSpeaking]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
-      <header className="flex items-center justify-between px-6 py-4 border-b border-border/50">
+      <header className="flex items-center justify-between px-4 lg:px-6 py-4 border-b border-border/50">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center border border-primary/30">
             <Sparkles className="w-5 h-5 text-primary" />
@@ -123,23 +98,89 @@ const Index = () => {
           </div>
         </div>
         
-        <ModeIndicator mode={mode} onModeChange={setMode} />
+        <div className="hidden md:block">
+          <ModeIndicator mode={mode} onModeChange={setMode} />
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Mute button */}
+          <button
+            onClick={handleMuteToggle}
+            className={`p-2 rounded-full transition-colors ${
+              isMuted ? "bg-destructive/20 text-destructive" : "hover:bg-secondary text-muted-foreground"
+            }`}
+            title={isMuted ? "Unmute voice" : "Mute voice"}
+          >
+            {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+          </button>
+
+          {/* Memory panel button */}
+          <button
+            onClick={() => setIsMemoryPanelOpen(prev => !prev)}
+            className={`p-2 rounded-full transition-colors ${
+              isMemoryPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
+            }`}
+            title="View memories"
+          >
+            <Brain className="w-5 h-5" />
+            {memories.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
+                {memories.length}
+              </span>
+            )}
+          </button>
+
+          {/* Document panel button */}
+          <button
+            onClick={() => setIsDocumentPanelOpen(prev => !prev)}
+            className={`p-2 rounded-full transition-colors ${
+              isDocumentPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
+            }`}
+            title="View documents"
+          >
+            <FileText className="w-5 h-5" />
+            {documents.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
+                {documents.length}
+              </span>
+            )}
+          </button>
+        </div>
       </header>
 
+      {/* Mobile mode indicator */}
+      <div className="md:hidden px-4 py-2 border-b border-border/30">
+        <ModeIndicator mode={mode} onModeChange={setMode} />
+      </div>
+
       {/* Main content */}
-      <main className="flex-1 flex flex-col lg:flex-row">
+      <main className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* Avatar section */}
-        <div className="lg:w-1/2 flex flex-col items-center justify-center py-8 lg:py-0 border-b lg:border-b-0 lg:border-r border-border/30">
+        <div className="lg:w-1/2 flex flex-col items-center justify-center py-8 lg:py-0 border-b lg:border-b-0 lg:border-r border-border/30 min-h-[300px] lg:min-h-0">
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
-            className="flex flex-col items-center gap-8"
+            className="flex flex-col items-center gap-6"
           >
             <LiaAvatar state={state} />
             
             <div className="flex flex-col items-center gap-4">
               <StatusIndicator state={state} />
+              
+              {/* Interim transcript display */}
+              <AnimatePresence>
+                {interimTranscript && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className="text-sm text-muted-foreground italic max-w-xs text-center"
+                  >
+                    "{interimTranscript}..."
+                  </motion.div>
+                )}
+              </AnimatePresence>
               
               <AnimatePresence>
                 {state === "speaking" && (
@@ -157,9 +198,9 @@ const Index = () => {
         </div>
 
         {/* Chat section */}
-        <div className="lg:w-1/2 flex flex-col">
+        <div className="lg:w-1/2 flex flex-col flex-1 overflow-hidden">
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
+          <div className="flex-1 overflow-y-auto p-4 lg:p-6 space-y-4">
             <AnimatePresence mode="popLayout">
               {messages.map((message) => (
                 <ChatMessage
@@ -170,18 +211,55 @@ const Index = () => {
                 />
               ))}
             </AnimatePresence>
+            
+            {/* Loading indicator */}
+            {isLoading && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex items-center gap-2 text-muted-foreground"
+              >
+                <div className="flex gap-1">
+                  {[0, 1, 2].map((i) => (
+                    <motion.div
+                      key={i}
+                      animate={{ opacity: [0.3, 1, 0.3] }}
+                      transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
+                      className="w-2 h-2 rounded-full bg-primary"
+                    />
+                  ))}
+                </div>
+                <span className="text-sm">LIA is thinking...</span>
+              </motion.div>
+            )}
           </div>
 
           {/* Input */}
           <div className="p-4 border-t border-border/30">
             <ChatInput
-              onSend={handleSendMessage}
+              onSend={sendMessage}
               isListening={isListening}
               onVoiceToggle={handleVoiceToggle}
+              placeholder={isSupported ? 'Type a message or say "Hey LIA"...' : "Type a message..."}
             />
           </div>
         </div>
       </main>
+
+      {/* Side panels */}
+      <MemoryPanel
+        memories={memories}
+        onClearMemory={clearMemory}
+        isOpen={isMemoryPanelOpen}
+        onClose={() => setIsMemoryPanelOpen(false)}
+      />
+
+      <DocumentPanel
+        documents={documents}
+        onUploadDocument={saveDocument}
+        isOpen={isDocumentPanelOpen}
+        onClose={() => setIsDocumentPanelOpen(false)}
+      />
 
       {/* Subtle background gradient */}
       <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
