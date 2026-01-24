@@ -1,0 +1,316 @@
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+
+interface Message {
+  id: string;
+  text: string;
+  isUser: boolean;
+  timestamp: string;
+}
+
+interface Memory {
+  id: string;
+  memory_type: string;
+  key: string;
+  value: string;
+  importance: number;
+}
+
+interface Document {
+  id: string;
+  name: string;
+  content: string;
+}
+
+export type AssistantMode = 'default' | 'study' | 'focus';
+export type LiaState = 'idle' | 'listening' | 'thinking' | 'speaking';
+
+export const useLiaChat = () => {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [memories, setMemories] = useState<Memory[]>([]);
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [mode, setMode] = useState<AssistantMode>('default');
+  const [state, setState] = useState<LiaState>('idle');
+  const [isLoading, setIsLoading] = useState(false);
+  const [sessionId] = useState(() => `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Load memories and documents on mount
+  useEffect(() => {
+    loadMemories();
+    loadDocuments();
+    
+    // Add initial greeting
+    const greeting: Message = {
+      id: 'initial',
+      text: "Hello! I'm LIA, your personal AI assistant. Say \"Hey LIA\" or type a message to start talking with me. I can help you study, stay focused, and remember important things about you.",
+      isUser: false,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+    setMessages([greeting]);
+  }, []);
+
+  const loadMemories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('memories')
+        .select('*')
+        .eq('session_id', sessionId)
+        .order('importance', { ascending: false });
+
+      if (error) throw error;
+      setMemories(data || []);
+    } catch (error) {
+      console.error('Error loading memories:', error);
+    }
+  };
+
+  const loadDocuments = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('documents')
+        .select('*')
+        .eq('session_id', sessionId);
+
+      if (error) throw error;
+      setDocuments(data || []);
+    } catch (error) {
+      console.error('Error loading documents:', error);
+    }
+  };
+
+  const saveMemory = async (memory: Omit<Memory, 'id'>) => {
+    try {
+      const { data, error } = await supabase
+        .from('memories')
+        .upsert({
+          session_id: sessionId,
+          memory_type: memory.memory_type,
+          key: memory.key,
+          value: memory.value,
+          importance: memory.importance,
+        }, { 
+          onConflict: 'session_id,key',
+          ignoreDuplicates: false 
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      
+      setMemories(prev => {
+        const existing = prev.findIndex(m => m.key === memory.key);
+        if (existing >= 0) {
+          const updated = [...prev];
+          updated[existing] = data;
+          return updated;
+        }
+        return [...prev, data];
+      });
+
+      return data;
+    } catch (error) {
+      console.error('Error saving memory:', error);
+      return null;
+    }
+  };
+
+  const saveDocument = async (name: string, content: string, fileType?: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('documents')
+        .insert({
+          session_id: sessionId,
+          name,
+          content,
+          file_type: fileType,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      setDocuments(prev => [...prev, data]);
+      return data;
+    } catch (error) {
+      console.error('Error saving document:', error);
+      return null;
+    }
+  };
+
+  const playAudio = async (text: string) => {
+    try {
+      setState('speaking');
+      
+      const response = await supabase.functions.invoke('elevenlabs-tts', {
+        body: { text },
+      });
+
+      if (response.error) throw response.error;
+      
+      const { audioContent } = response.data;
+      if (!audioContent) throw new Error('No audio content received');
+
+      // Create audio from base64
+      const audioUrl = `data:audio/mpeg;base64,${audioContent}`;
+      const audio = new Audio(audioUrl);
+      audioRef.current = audio;
+
+      audio.onended = () => {
+        setState('idle');
+        audioRef.current = null;
+      };
+
+      audio.onerror = () => {
+        console.error('Audio playback error');
+        setState('idle');
+        audioRef.current = null;
+      };
+
+      await audio.play();
+    } catch (error) {
+      console.error('Error playing audio:', error);
+      setState('idle');
+    }
+  };
+
+  const stopSpeaking = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setState('idle');
+  }, []);
+
+  const sendMessage = useCallback(async (text: string) => {
+    if (!text.trim()) return;
+
+    // Check for mode commands
+    const lowerText = text.toLowerCase();
+    if (lowerText.includes('study mode on') || lowerText.includes('help me study') || lowerText.includes('teach me')) {
+      setMode('study');
+    } else if (lowerText.includes('focus mode on')) {
+      setMode('focus');
+    } else if (lowerText.includes('default mode') || lowerText.includes('normal mode')) {
+      setMode('default');
+    }
+
+    // Add user message
+    const userMessage: Message = {
+      id: `user_${Date.now()}`,
+      text,
+      isUser: true,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+    setMessages(prev => [...prev, userMessage]);
+
+    // Save to chat history
+    await supabase.from('chat_history').insert({
+      session_id: sessionId,
+      role: 'user',
+      content: text,
+    });
+
+    setIsLoading(true);
+    setState('thinking');
+
+    try {
+      // Prepare chat history for context
+      const chatHistory = messages.slice(-10).map(m => ({
+        role: m.isUser ? 'user' : 'assistant',
+        content: m.text,
+      }));
+
+      const response = await supabase.functions.invoke('lia-chat', {
+        body: {
+          message: text,
+          sessionId,
+          mode,
+          memories,
+          documents,
+          chatHistory,
+        },
+      });
+
+      if (response.error) throw response.error;
+
+      const { response: liaResponse, memoryHints } = response.data;
+
+      // Save memory hints
+      if (memoryHints && memoryHints.length > 0) {
+        for (const hint of memoryHints) {
+          await saveMemory({
+            memory_type: hint.type,
+            key: hint.key,
+            value: hint.value,
+            importance: hint.importance,
+          });
+        }
+      }
+
+      // Add assistant message
+      const assistantMessage: Message = {
+        id: `assistant_${Date.now()}`,
+        text: liaResponse,
+        isUser: false,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      setMessages(prev => [...prev, assistantMessage]);
+
+      // Save to chat history
+      await supabase.from('chat_history').insert({
+        session_id: sessionId,
+        role: 'assistant',
+        content: liaResponse,
+      });
+
+      // Play audio response
+      await playAudio(liaResponse);
+
+    } catch (error) {
+      console.error('Error sending message:', error);
+      setState('idle');
+      
+      const errorMessage: Message = {
+        id: `error_${Date.now()}`,
+        text: "I'm sorry, I'm having trouble responding right now. Please try again.",
+        isUser: false,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [messages, memories, documents, mode, sessionId]);
+
+  const clearMemory = async (key?: string) => {
+    try {
+      if (key) {
+        await supabase.from('memories').delete().eq('session_id', sessionId).eq('key', key);
+        setMemories(prev => prev.filter(m => m.key !== key));
+      } else {
+        await supabase.from('memories').delete().eq('session_id', sessionId);
+        setMemories([]);
+      }
+    } catch (error) {
+      console.error('Error clearing memory:', error);
+    }
+  };
+
+  return {
+    messages,
+    memories,
+    documents,
+    mode,
+    state,
+    isLoading,
+    sessionId,
+    setMode,
+    setState,
+    sendMessage,
+    saveMemory,
+    saveDocument,
+    clearMemory,
+    stopSpeaking,
+    loadMemories,
+  };
+};
