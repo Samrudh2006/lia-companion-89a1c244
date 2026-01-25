@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { LiaAvatar, LiaState } from "@/components/LiaAvatar";
+import { LiaAvatarRealistic, LiaState } from "@/components/LiaAvatarRealistic";
 import { ModeIndicator, AssistantMode } from "@/components/ModeIndicator";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { ChatInput } from "@/components/ChatInput";
@@ -8,10 +8,18 @@ import { ChatMessage } from "@/components/ChatMessage";
 import { WaveformVisualizer } from "@/components/WaveformVisualizer";
 import { MemoryPanel } from "@/components/MemoryPanel";
 import { DocumentPanel } from "@/components/DocumentPanel";
+import { SettingsPanel } from "@/components/SettingsPanel";
+import { FloatingWidget } from "@/components/FloatingWidget";
+import { AIToolsPanel, AITool } from "@/components/AIToolsPanel";
+import { StudyToolsPanel, StudyTool } from "@/components/StudyToolsPanel";
 import { useLiaChat } from "@/hooks/useLiaChat";
 import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
-import { Sparkles, Brain, FileText, Volume2, VolumeX } from "lucide-react";
+import { 
+  Sparkles, Brain, FileText, Volume2, VolumeX, Settings, 
+  Minimize2, Maximize2, Zap, BookOpen, Target 
+} from "lucide-react";
 import { toast } from "sonner";
+import liaAvatar from "@/assets/lia-avatar.png";
 
 const Index = () => {
   const {
@@ -31,8 +39,30 @@ const Index = () => {
 
   const [isMemoryPanelOpen, setIsMemoryPanelOpen] = useState(false);
   const [isDocumentPanelOpen, setIsDocumentPanelOpen] = useState(false);
+  const [isSettingsPanelOpen, setIsSettingsPanelOpen] = useState(false);
+  const [isAIToolsPanelOpen, setIsAIToolsPanelOpen] = useState(false);
+  const [isStudyToolsPanelOpen, setIsStudyToolsPanelOpen] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
   const [isMuted, setIsMuted] = useState(false);
+  const [isFloatingMode, setIsFloatingMode] = useState(false);
+  
+  // Settings state
+  const [settings, setSettings] = useState({
+    voiceEnabled: true,
+    autoListen: false,
+    volume: 0.8,
+    speechRate: 1,
+    notifications: true,
+    darkMode: true,
+    language: "en-US",
+    glowEffects: true,
+    soundEffects: true,
+    privacyMode: false,
+  });
+
+  const handleSettingsChange = useCallback((key: string, value: any) => {
+    setSettings(prev => ({ ...prev, [key]: value }));
+  }, []);
 
   const handleVoiceTranscript = useCallback((text: string) => {
     setInterimTranscript("");
@@ -55,7 +85,7 @@ const Index = () => {
     onTranscript: handleVoiceTranscript,
     onInterimTranscript: handleInterimTranscript,
     continuous: false,
-    language: "en-US",
+    language: settings.language,
   });
 
   // Sync listening state with LIA state
@@ -84,14 +114,66 @@ const Index = () => {
     });
   }, [stopSpeaking]);
 
+  const handleAIToolSelect = useCallback((tool: AITool) => {
+    setIsAIToolsPanelOpen(false);
+    sendMessage(`${tool.prompt} `);
+  }, [sendMessage]);
+
+  const handleStudyToolSelect = useCallback((tool: StudyTool) => {
+    setIsStudyToolsPanelOpen(false);
+    sendMessage(`${tool.prompt} `);
+  }, [sendMessage]);
+
+  // Auto-open tools panel based on mode
+  useEffect(() => {
+    if (mode === "focus") {
+      setIsAIToolsPanelOpen(true);
+      setIsStudyToolsPanelOpen(false);
+    } else if (mode === "study") {
+      setIsStudyToolsPanelOpen(true);
+      setIsAIToolsPanelOpen(false);
+    } else {
+      setIsAIToolsPanelOpen(false);
+      setIsStudyToolsPanelOpen(false);
+    }
+  }, [mode]);
+
+  const lastAssistantMessage = messages.filter(m => !m.isUser).slice(-1)[0]?.text;
+
+  // Floating widget mode
+  if (isFloatingMode) {
+    return (
+      <>
+        <FloatingWidget
+          isVisible={isFloatingMode}
+          state={state}
+          isListening={isListening}
+          onExpand={() => setIsFloatingMode(false)}
+          onClose={() => setIsFloatingMode(false)}
+          onVoiceToggle={handleVoiceToggle}
+          lastMessage={lastAssistantMessage}
+        />
+        
+        {/* Background gradient for floating mode */}
+        <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/4 -left-1/4 w-1/2 h-1/2 bg-primary/5 rounded-full blur-3xl" />
+          <div className="absolute bottom-1/4 -right-1/4 w-1/2 h-1/2 bg-lia-glow-secondary/5 rounded-full blur-3xl" />
+        </div>
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
       <header className="flex items-center justify-between px-4 lg:px-6 py-4 border-b border-border/50">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center border border-primary/30">
-            <Sparkles className="w-5 h-5 text-primary" />
-          </div>
+          <motion.div 
+            whileHover={{ scale: 1.05 }}
+            className="w-12 h-12 rounded-full overflow-hidden border-2 border-primary/30 glow-primary"
+          >
+            <img src={liaAvatar} alt="LIA" className="w-full h-full object-cover" />
+          </motion.div>
           <div>
             <h1 className="text-lg font-semibold text-gradient">LIA</h1>
             <p className="text-xs text-muted-foreground">Personal AI Assistant</p>
@@ -103,6 +185,42 @@ const Index = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Mode-specific tools button */}
+          {mode === "focus" && (
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setIsAIToolsPanelOpen(true)}
+              className="p-2 rounded-full bg-primary/20 text-primary glow-icon transition-colors"
+              title="AI Tools"
+            >
+              <Zap className="w-5 h-5" />
+            </motion.button>
+          )}
+          
+          {mode === "study" && (
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setIsStudyToolsPanelOpen(true)}
+              className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
+              title="Study Tools"
+            >
+              <BookOpen className="w-5 h-5 icon-glow-green" />
+            </motion.button>
+          )}
+
+          {/* Float mode button */}
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setIsFloatingMode(true)}
+            className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+            title="Floating widget mode"
+          >
+            <Minimize2 className="w-5 h-5" />
+          </motion.button>
+
           {/* Mute button */}
           <button
             onClick={handleMuteToggle}
@@ -117,7 +235,7 @@ const Index = () => {
           {/* Memory panel button */}
           <button
             onClick={() => setIsMemoryPanelOpen(prev => !prev)}
-            className={`p-2 rounded-full transition-colors ${
+            className={`relative p-2 rounded-full transition-colors ${
               isMemoryPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
             }`}
             title="View memories"
@@ -133,7 +251,7 @@ const Index = () => {
           {/* Document panel button */}
           <button
             onClick={() => setIsDocumentPanelOpen(prev => !prev)}
-            className={`p-2 rounded-full transition-colors ${
+            className={`relative p-2 rounded-full transition-colors ${
               isDocumentPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
             }`}
             title="View documents"
@@ -145,6 +263,17 @@ const Index = () => {
               </span>
             )}
           </button>
+
+          {/* Settings button */}
+          <motion.button
+            whileHover={{ rotate: 90 }}
+            transition={{ duration: 0.3 }}
+            onClick={() => setIsSettingsPanelOpen(true)}
+            className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+            title="Settings"
+          >
+            <Settings className="w-5 h-5" />
+          </motion.button>
         </div>
       </header>
 
@@ -156,14 +285,14 @@ const Index = () => {
       {/* Main content */}
       <main className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* Avatar section */}
-        <div className="lg:w-1/2 flex flex-col items-center justify-center py-8 lg:py-0 border-b lg:border-b-0 lg:border-r border-border/30 min-h-[300px] lg:min-h-0">
+        <div className="lg:w-1/2 flex flex-col items-center justify-center py-8 lg:py-0 border-b lg:border-b-0 lg:border-r border-border/30 min-h-[350px] lg:min-h-0 relative">
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
             className="flex flex-col items-center gap-6"
           >
-            <LiaAvatar state={state} />
+            <LiaAvatarRealistic state={state} />
             
             <div className="flex flex-col items-center gap-4">
               <StatusIndicator state={state} />
@@ -195,6 +324,31 @@ const Index = () => {
               </AnimatePresence>
             </div>
           </motion.div>
+
+          {/* Mode indicator overlay */}
+          <AnimatePresence>
+            {mode !== "default" && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 20 }}
+                className="absolute bottom-4 left-1/2 -translate-x-1/2"
+              >
+                <div className={`px-4 py-2 rounded-full flex items-center gap-2 ${
+                  mode === "study" 
+                    ? "bg-lia-listening/20 text-lia-listening border border-lia-listening/30" 
+                    : "bg-lia-thinking/20 text-lia-thinking border border-lia-thinking/30"
+                }`}>
+                  {mode === "study" ? (
+                    <BookOpen className="w-4 h-4" />
+                  ) : (
+                    <Target className="w-4 h-4" />
+                  )}
+                  <span className="text-sm font-medium capitalize">{mode} Mode Active</span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Chat section */}
@@ -259,6 +413,25 @@ const Index = () => {
         onUploadDocument={saveDocument}
         isOpen={isDocumentPanelOpen}
         onClose={() => setIsDocumentPanelOpen(false)}
+      />
+
+      <SettingsPanel
+        isOpen={isSettingsPanelOpen}
+        onClose={() => setIsSettingsPanelOpen(false)}
+        settings={settings}
+        onSettingsChange={handleSettingsChange}
+      />
+
+      <AIToolsPanel
+        isOpen={isAIToolsPanelOpen}
+        onClose={() => setIsAIToolsPanelOpen(false)}
+        onToolSelect={handleAIToolSelect}
+      />
+
+      <StudyToolsPanel
+        isOpen={isStudyToolsPanelOpen}
+        onClose={() => setIsStudyToolsPanelOpen(false)}
+        onToolSelect={handleStudyToolSelect}
       />
 
       {/* Subtle background gradient */}
