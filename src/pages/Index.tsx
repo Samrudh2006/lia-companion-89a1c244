@@ -14,14 +14,17 @@ import { AIToolsPanel, AITool } from "@/components/AIToolsPanel";
 import { StudyToolsPanel, StudyTool } from "@/components/StudyToolsPanel";
 import { PomodoroTimer } from "@/components/PomodoroTimer";
 import { FlashcardSystem } from "@/components/FlashcardSystem";
+import { StudyPlanner } from "@/components/StudyPlanner";
+import { ProgressAnalytics } from "@/components/ProgressAnalytics";
+import { NotebookLM } from "@/components/NotebookLM";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useLiaChat } from "@/hooks/useLiaChat";
 import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
 import { 
   Sparkles, Brain, FileText, Volume2, VolumeX, Settings, 
-  Minimize2, Maximize2, Zap, BookOpen, Target, Timer, Layers
+  Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked
 } from "lucide-react";
 import { toast } from "sonner";
-
 const Index = () => {
   const {
     messages,
@@ -46,6 +49,9 @@ const Index = () => {
   const [isStudyToolsPanelOpen, setIsStudyToolsPanelOpen] = useState(false);
   const [isPomodoroOpen, setIsPomodoroOpen] = useState(false);
   const [isFlashcardsOpen, setIsFlashcardsOpen] = useState(false);
+  const [isStudyPlannerOpen, setIsStudyPlannerOpen] = useState(false);
+  const [isProgressOpen, setIsProgressOpen] = useState(false);
+  const [isNotebookOpen, setIsNotebookOpen] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
   const [isMuted, setIsMuted] = useState(false);
   const [isFloatingMode, setIsFloatingMode] = useState(false);
@@ -137,6 +143,14 @@ const Index = () => {
       setIsFlashcardsOpen(true);
       return;
     }
+    if (tool.id === "goals") {
+      setIsStudyPlannerOpen(true);
+      return;
+    }
+    if (tool.id === "review") {
+      setIsNotebookOpen(true);
+      return;
+    }
     sendMessage(`${tool.prompt} `);
   }, [sendMessage]);
 
@@ -205,6 +219,33 @@ const Index = () => {
           {/* Mode-specific tools button */}
           {mode === "study" && (
             <>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsStudyPlannerOpen(true)}
+                className="p-2 rounded-full bg-blue-500/20 text-blue-400 transition-colors"
+                title="AI Study Planner"
+              >
+                <Calendar className="w-5 h-5" />
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsNotebookOpen(true)}
+                className="p-2 rounded-full bg-emerald-500/20 text-emerald-400 transition-colors"
+                title="Study Notebook"
+              >
+                <BookMarked className="w-5 h-5" />
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsProgressOpen(true)}
+                className="p-2 rounded-full bg-purple-500/20 text-purple-400 transition-colors"
+                title="Progress Analytics"
+              >
+                <BarChart3 className="w-5 h-5" />
+              </motion.button>
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
@@ -483,6 +524,24 @@ const Index = () => {
       <FlashcardSystem
         isOpen={isFlashcardsOpen}
         onClose={() => setIsFlashcardsOpen(false)}
+        sessionId={sessionId}
+      />
+
+      <StudyPlanner
+        isOpen={isStudyPlannerOpen}
+        onClose={() => setIsStudyPlannerOpen(false)}
+        sessionId={sessionId}
+      />
+
+      <ProgressAnalytics
+        isOpen={isProgressOpen}
+        onClose={() => setIsProgressOpen(false)}
+        sessionId={sessionId}
+      />
+
+      <NotebookLM
+        isOpen={isNotebookOpen}
+        onClose={() => setIsNotebookOpen(false)}
         sessionId={sessionId}
       />
 
