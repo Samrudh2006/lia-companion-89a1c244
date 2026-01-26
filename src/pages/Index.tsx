@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LiaAvatarRealistic, LiaState } from "@/components/LiaAvatarRealistic";
 import { ModeIndicator, AssistantMode } from "@/components/ModeIndicator";
