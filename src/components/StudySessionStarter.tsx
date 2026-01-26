@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { ActiveStudySession } from "@/hooks/useLiaChat";
 
 interface StudySessionStarterProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ interface StudySessionStarterProps {
   onStartFlashcards: () => void;
   onStartQuiz: () => void;
   sendMessage: (message: string) => void;
+  setActiveStudySession: (session: ActiveStudySession | null) => void; // New prop
 }
 
 export const StudySessionStarter = ({ 
@@ -24,7 +26,8 @@ export const StudySessionStarter = ({
   onStartPomodoro, 
   onStartFlashcards, 
   onStartQuiz,
-  sendMessage
+  sendMessage,
+  setActiveStudySession
 }: StudySessionStarterProps) => {
   const [subject, setSubject] = useState("");
   const [duration, setDuration] = useState("25"); // Default to 25 min Pomodoro
@@ -42,6 +45,9 @@ export const StudySessionStarter = ({
 
     // Inform LIA about the session
     sendMessage(`I'm starting a study session on ${subject} for ${duration} minutes with the goal to ${goal}.`);
+
+    // Set active study session
+    setActiveStudySession({ subject, duration, goal });
 
     // Automatically start Pomodoro
     onStartPomodoro();

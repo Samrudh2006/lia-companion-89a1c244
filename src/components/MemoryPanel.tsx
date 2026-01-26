@@ -95,7 +95,7 @@ export const MemoryPanel = ({ memories, onClearMemory, onToggleMemory, isOpen, o
                     <div className="flex items-center justify-between pt-2 border-t border-border/30">
                       <Label htmlFor={`remember-switch-${memory.id}`} className="text-xs flex items-center gap-1">
                         {memory.remembered ? <Check className="w-3 h-3 text-green-500" /> : <XCircle className="w-3 h-3 text-red-500" />}
-                        {memory.remembered ? "Remembering" : "Don't remember"}
+                        {memory.remembered ? "Used in responses" : "Not used"}
                       </Label>
                       <Switch
                         id={`remember-switch-${memory.id}`}

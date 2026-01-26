@@ -26,6 +26,12 @@ interface Document {
 export type AssistantMode = 'default' | 'study' | 'focus';
 export type LiaState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
+export interface ActiveStudySession {
+  subject: string;
+  duration: string;
+  goal: string;
+}
+
 export const useLiaChat = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [memories, setMemories] = useState<Memory[]>([]);
@@ -34,6 +40,7 @@ export const useLiaChat = () => {
   const [state, setState] = useState<LiaState>('idle');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId] = useState(() => `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`);
+  const [activeStudySession, setActiveStudySession] = useState<ActiveStudySession | null>(null); // New state
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Load memories and documents on mount
@@ -368,14 +375,16 @@ export const useLiaChat = () => {
     state,
     isLoading,
     sessionId,
+    activeStudySession, // Expose active study session
     setMode,
     setState,
     sendMessage,
     saveMemory,
-    toggleMemory, // Expose toggleMemory
+    toggleMemory,
     saveDocument,
     clearMemory,
     stopSpeaking,
     loadMemories,
+    setActiveStudySession, // Expose setter for active study session
   };
 };

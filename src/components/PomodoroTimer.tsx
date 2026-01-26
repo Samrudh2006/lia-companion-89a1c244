@@ -10,9 +10,10 @@ interface PomodoroTimerProps {
   onClose: () => void;
   sessionId: string;
   taskName?: string;
+  sendMessage: (message: string) => void; // New prop
 }
 
-export const PomodoroTimer = ({ isOpen, onClose, sessionId, taskName = "Focus Session" }: PomodoroTimerProps) => {
+export const PomodoroTimer = ({ isOpen, onClose, sessionId, taskName = "Focus Session", sendMessage }: PomodoroTimerProps) => {
   const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes
   const [isActive, setIsActive] = useState(false);
   const [isBreak, setIsBreak] = useState(false);
@@ -46,6 +47,9 @@ export const PomodoroTimer = ({ isOpen, onClose, sessionId, taskName = "Focus Se
         description: "Great job! Time for a break.",
       });
       
+      // Send message to LIA for end-of-session ritual
+      sendMessage("Good work. Want a quick recap or a quiz?");
+
       // Save to database
       if (pomodoroIdRef.current) {
         await supabase

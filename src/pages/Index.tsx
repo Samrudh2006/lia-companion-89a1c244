@@ -17,16 +17,19 @@ import { FlashcardSystem } from "@/components/FlashcardSystem";
 import { StudyPlanner } from "@/components/StudyPlanner";
 import { ProgressAnalytics } from "@/components/ProgressAnalytics";
 import { NotebookLM } from "@/components/NotebookLM";
-import { StudySessionStarter } from "@/components/StudySessionStarter"; // New import
-import { ExplainConcept } from "@/components/ExplainConcept"; // New import
+import { StudySessionStarter } from "@/components/StudySessionStarter";
+import { ExplainConcept } from "@/components/ExplainConcept";
+import { StudySessionIndicator } from "@/components/StudySessionIndicator"; // New import
+import { DailyStudyBrainPanel } from "@/components/DailyStudyBrainPanel"; // New import
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useLiaChat } from "@/hooks/useLiaChat";
 import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
 import { 
   Sparkles, Brain, FileText, Volume2, VolumeX, Settings, 
-  Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked, GraduationCap
+  Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked, GraduationCap, LayoutDashboard
 } from "lucide-react";
 import { toast } from "sonner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"; // New imports
 
 const Index = () => {
   const {
@@ -41,9 +44,11 @@ const Index = () => {
     sendMessage,
     saveDocument,
     clearMemory,
-    toggleMemory, // New
+    toggleMemory,
     stopSpeaking,
     sessionId,
+    activeStudySession, // New
+    setActiveStudySession, // New
   } = useLiaChat();
 
   const [isMemoryPanelOpen, setIsMemoryPanelOpen] = useState(false);
@@ -56,12 +61,13 @@ const Index = () => {
   const [isStudyPlannerOpen, setIsStudyPlannerOpen] = useState(false);
   const [isProgressOpen, setIsProgressOpen] = useState(false);
   const [isNotebookOpen, setIsNotebookOpen] = useState(false);
-  const [isStudySessionStarterOpen, setIsStudySessionStarterOpen] = useState(false); // New
-  const [isExplainConceptOpen, setIsExplainConceptOpen] = useState(false); // New
+  const [isStudySessionStarterOpen, setIsStudySessionStarterOpen] = useState(false);
+  const [isExplainConceptOpen, setIsExplainConceptOpen] = useState(false);
+  const [isDailyStudyBrainOpen, setIsDailyStudyBrainOpen] = useState(false); // New
   const [interimTranscript, setInterimTranscript] = useState("");
   const [isMuted, setIsMuted] = useState(false);
   const [isFloatingMode, setIsFloatingMode] = useState(false);
-  const [liaMood, setLiaMood] = useState<LiaMood>("neutral"); // New state for LIA's mood
+  const [liaMood, setLiaMood] = useState<LiaMood>("neutral");
   
   // Settings state
   const [settings, setSettings] = useState({
@@ -158,11 +164,11 @@ const Index = () => {
       setIsNotebookOpen(true);
       return;
     }
-    if (tool.id === "start_session") { // New tool for study session flow
+    if (tool.id === "start_session") {
       setIsStudySessionStarterOpen(true);
       return;
     }
-    if (tool.id === "explain") { // New tool for Explain Concept
+    if (tool.id === "explain") {
       setIsExplainConceptOpen(true);
       return;
     }
@@ -208,6 +214,8 @@ const Index = () => {
     );
   }
 
+  const disabledInFocusMode = mode === "focus";
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
@@ -231,96 +239,158 @@ const Index = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Mode-specific tools button */}
-          {mode === "study" && (
-            <>
+          {activeStudySession && (
+            <StudySessionIndicator session={activeStudySession} />
+          )}
+
+          {/* Daily Study Brain button */}
+          <Tooltip>
+            <TooltipTrigger asChild>
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => setIsStudySessionStarterOpen(true)} // New button for Study Session Starter
-                className="p-2 rounded-full bg-blue-500/20 text-blue-400 transition-colors"
+                onClick={() => setIsDailyStudyBrainOpen(true)}
+                className={`p-2 rounded-full bg-purple-500/20 text-purple-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                title="Daily Study Brain"
+                disabled={disabledInFocusMode}
+              >
+                <LayoutDashboard className="w-5 h-5" />
+              </motion.button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
+
+          {/* Mode-specific tools button */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsStudySessionStarterOpen(true)}
+                className={`p-2 rounded-full bg-blue-500/20 text-blue-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
                 title="Start Study Session"
-                disabled={mode === "focus"} // Disable in focus mode
+                disabled={disabledInFocusMode}
               >
                 <GraduationCap className="w-5 h-5" />
               </motion.button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setIsStudyPlannerOpen(true)}
-                className="p-2 rounded-full bg-blue-500/20 text-blue-400 transition-colors"
+                className={`p-2 rounded-full bg-blue-500/20 text-blue-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
                 title="AI Study Planner"
-                disabled={mode === "focus"} // Disable in focus mode
+                disabled={disabledInFocusMode}
               >
                 <Calendar className="w-5 h-5" />
               </motion.button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setIsNotebookOpen(true)}
-                className="p-2 rounded-full bg-emerald-500/20 text-emerald-400 transition-colors"
+                className={`p-2 rounded-full bg-emerald-500/20 text-emerald-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
                 title="Study Notebook"
-                disabled={mode === "focus"} // Disable in focus mode
+                disabled={disabledInFocusMode}
               >
                 <BookMarked className="w-5 h-5" />
               </motion.button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setIsProgressOpen(true)}
-                className="p-2 rounded-full bg-purple-500/20 text-purple-400 transition-colors"
+                className={`p-2 rounded-full bg-purple-500/20 text-purple-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
                 title="Progress Analytics"
-                disabled={mode === "focus"} // Disable in focus mode
+                disabled={disabledInFocusMode}
               >
                 <BarChart3 className="w-5 h-5" />
               </motion.button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setIsPomodoroOpen(true)}
-                className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
+                className={`p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
                 title="Pomodoro Timer"
-                disabled={mode === "focus"} // Disable in focus mode
+                disabled={disabledInFocusMode}
               >
                 <Timer className="w-5 h-5" />
               </motion.button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setIsFlashcardsOpen(true)}
-                className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
+                className={`p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
                 title="Flashcards"
-                disabled={mode === "focus"} // Disable in focus mode
+                disabled={disabledInFocusMode}
               >
                 <Layers className="w-5 h-5" />
               </motion.button>
-            </>
-          )}
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
           
           {mode === "focus" && (
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setIsAIToolsPanelOpen(true)}
-              className="p-2 rounded-full bg-primary/20 text-primary glow-icon transition-colors"
-              title="AI Tools"
-              disabled={mode === "focus"} // Disable in focus mode
-            >
-              <Zap className="w-5 h-5" />
-            </motion.button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <motion.button
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setIsAIToolsPanelOpen(true)}
+                  className="p-2 rounded-full bg-primary/20 text-primary glow-icon transition-colors opacity-50 cursor-not-allowed"
+                  title="AI Tools"
+                  disabled={true}
+                >
+                  <Zap className="w-5 h-5" />
+                </motion.button>
+              </TooltipTrigger>
+              <TooltipContent>Disabled in Focus Mode</TooltipContent>
+            </Tooltip>
           )}
           
           {mode === "study" && (
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setIsStudyToolsPanelOpen(true)}
-              className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
-              title="Study Tools"
-              disabled={mode === "focus"} // Disable in focus mode
-            >
-              <BookOpen className="w-5 h-5 icon-glow-green" />
-            </motion.button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <motion.button
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setIsStudyToolsPanelOpen(true)}
+                  className={`p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  title="Study Tools"
+                  disabled={disabledInFocusMode}
+                >
+                  <BookOpen className="w-5 h-5 icon-glow-green" />
+                </motion.button>
+              </TooltipTrigger>
+              {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+            </Tooltip>
           )}
 
           {/* Float mode button */}
@@ -346,38 +416,48 @@ const Index = () => {
           </button>
 
           {/* Memory panel button */}
-          <button
-            onClick={() => setIsMemoryPanelOpen(prev => !prev)}
-            className={`relative p-2 rounded-full transition-colors ${
-              isMemoryPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
-            }`}
-            title="View memories"
-            disabled={mode === "focus"} // Disable in focus mode
-          >
-            <Brain className="w-5 h-5" />
-            {memories.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
-                {memories.length}
-              </span>
-            )}
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setIsMemoryPanelOpen(prev => !prev)}
+                className={`relative p-2 rounded-full transition-colors ${
+                  isMemoryPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
+                } ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                title="View memories"
+                disabled={disabledInFocusMode}
+              >
+                <Brain className="w-5 h-5" />
+                {memories.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
+                    {memories.length}
+                  </span>
+                )}
+              </button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
 
           {/* Document panel button */}
-          <button
-            onClick={() => setIsDocumentPanelOpen(prev => !prev)}
-            className={`relative p-2 rounded-full transition-colors ${
-              isDocumentPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
-            }`}
-            title="View documents"
-            disabled={mode === "focus"} // Disable in focus mode
-          >
-            <FileText className="w-5 h-5" />
-            {documents.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
-                {documents.length}
-              </span>
-            )}
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setIsDocumentPanelOpen(prev => !prev)}
+                className={`relative p-2 rounded-full transition-colors ${
+                  isDocumentPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
+                } ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                title="View documents"
+                disabled={disabledInFocusMode}
+              >
+                <FileText className="w-5 h-5" />
+                {documents.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
+                    {documents.length}
+                  </span>
+                )}
+              </button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
 
           {/* Settings button */}
           <motion.button
@@ -407,7 +487,7 @@ const Index = () => {
             transition={{ duration: 0.5 }}
             className="flex flex-col items-center gap-6"
           >
-            <LiaAvatarRealistic state={state} mood={liaMood} /> {/* Pass liaMood */}
+            <LiaAvatarRealistic state={state} mood={liaMood} />
             
             <div className="flex flex-col items-center gap-4">
               <StatusIndicator state={state} />
@@ -519,7 +599,7 @@ const Index = () => {
       <MemoryPanel
         memories={memories}
         onClearMemory={clearMemory}
-        onToggleMemory={toggleMemory} // Pass toggleMemory
+        onToggleMemory={toggleMemory}
         isOpen={isMemoryPanelOpen}
         onClose={() => setIsMemoryPanelOpen(false)}
       />
@@ -554,6 +634,7 @@ const Index = () => {
         isOpen={isPomodoroOpen}
         onClose={() => setIsPomodoroOpen(false)}
         sessionId={sessionId}
+        sendMessage={sendMessage} // Pass sendMessage for end-of-session ritual
       />
 
       <FlashcardSystem
@@ -580,7 +661,7 @@ const Index = () => {
         sessionId={sessionId}
       />
 
-      <StudySessionStarter // New component
+      <StudySessionStarter
         isOpen={isStudySessionStarterOpen}
         onClose={() => setIsStudySessionStarterOpen(false)}
         sessionId={sessionId}
@@ -594,14 +675,30 @@ const Index = () => {
         }}
         onStartQuiz={() => {
           setIsStudySessionStarterOpen(false);
-          setIsNotebookOpen(true); // NotebookLM can handle quizzes
+          setIsNotebookOpen(true);
         }}
+        sendMessage={sendMessage}
+        setActiveStudySession={setActiveStudySession} // Pass to update active session
+      />
+
+      <ExplainConcept
+        isOpen={isExplainConceptOpen}
+        onClose={() => setIsExplainConceptOpen(false)}
         sendMessage={sendMessage}
       />
 
-      <ExplainConcept // New component
-        isOpen={isExplainConceptOpen}
-        onClose={() => setIsExplainConceptOpen(false)}
+      <DailyStudyBrainPanel
+        isOpen={isDailyStudyBrainOpen}
+        onClose={() => setIsDailyStudyBrainOpen(false)}
+        sessionId={sessionId}
+        onStartPomodoro={() => {
+          setIsDailyStudyBrainOpen(false);
+          setIsPomodoroOpen(true);
+        }}
+        onStartFlashcards={() => {
+          setIsDailyStudyBrainOpen(false);
+          setIsFlashcardsOpen(true);
+        }}
         sendMessage={sendMessage}
       />
 
