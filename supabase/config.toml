@@ -1,1 +1,19 @@
 project_id = "drjqhnlrbklwqhjlrvxx"
+
+[functions.elevenlabs-tts]
+verify_jwt = false
+
+[functions.elevenlabs-stt]
+verify_jwt = false
+
+[functions.elevenlabs-conversation-token]
+verify_jwt = false
+
+[functions.lia-chat]
+verify_jwt = false
+
+[functions.ai-study-planner]
+verify_jwt = false
+
+[functions.notebook-ai]
+verify_jwt = false

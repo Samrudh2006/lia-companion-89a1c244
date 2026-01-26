@@ -137,12 +137,10 @@ export const useLiaChat = () => {
     }
   };
 
-  const playAudio = async (text: string) => {
-    try {
-      setState('speaking');
-
-      // Use Web Speech API as primary method
-      if ('speechSynthesis' in window) {
+  const playAudioWithFallback = async (text: string) => {
+    // Use Web Speech API for reliable TTS
+    if ('speechSynthesis' in window) {
+      return new Promise<void>((resolve, reject) => {
         const utterance = new SpeechSynthesisUtterance(text);
         
         // Configure voice settings
@@ -150,33 +148,65 @@ export const useLiaChat = () => {
         utterance.pitch = 1.0;
         utterance.volume = 1.0;
         
-        // Try to use a female voice
+        // Try to use a female voice for LIA
         const voices = speechSynthesis.getVoices();
-        const femaleVoice = voices.find(v => 
+        const preferredVoice = voices.find(v => 
           v.name.toLowerCase().includes('female') || 
           v.name.toLowerCase().includes('samantha') ||
           v.name.toLowerCase().includes('zira') ||
+          v.name.toLowerCase().includes('victoria') ||
           v.name.toLowerCase().includes('karen')
         ) || voices.find(v => v.lang.startsWith('en'));
         
-        if (femaleVoice) {
-          utterance.voice = femaleVoice;
+        if (preferredVoice) {
+          utterance.voice = preferredVoice;
         }
         
-        utterance.onend = () => {
-          setState('idle');
-        };
-        
-        utterance.onerror = (error) => {
-          console.error('Speech synthesis error:', error);
-          setState('idle');
-        };
+        utterance.onend = () => resolve();
+        utterance.onerror = (error) => reject(error);
         
         speechSynthesis.speak(utterance);
-      } else {
-        console.warn('Speech synthesis not supported');
-        setState('idle');
+      });
+    }
+    throw new Error('Speech synthesis not supported');
+  };
+
+  const playAudio = async (text: string) => {
+    try {
+      setState('speaking');
+      
+      // Try ElevenLabs first for premium voice
+      try {
+        const response = await supabase.functions.invoke('elevenlabs-tts', {
+          body: { text },
+        });
+
+        if (!response.error && response.data?.audioContent) {
+          const audioUrl = `data:audio/mpeg;base64,${response.data.audioContent}`;
+          const audio = new Audio(audioUrl);
+          audioRef.current = audio;
+
+          audio.onended = () => {
+            setState('idle');
+            audioRef.current = null;
+          };
+
+          audio.onerror = async () => {
+            console.warn('ElevenLabs audio failed, using fallback');
+            await playAudioWithFallback(text);
+            setState('idle');
+          };
+
+          await audio.play();
+          return;
+        }
+      } catch (e) {
+        console.warn('ElevenLabs TTS failed, using Web Speech API fallback');
       }
+
+      // Fallback to Web Speech API
+      await playAudioWithFallback(text);
+      setState('idle');
     } catch (error) {
       console.error('Error playing audio:', error);
       setState('idle');
