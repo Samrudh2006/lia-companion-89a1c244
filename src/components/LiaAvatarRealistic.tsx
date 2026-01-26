@@ -2,9 +2,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Mic, Brain, Volume2, User } from "lucide-react";
 
 export type LiaState = "idle" | "listening" | "thinking" | "speaking";
+export type LiaMood = "neutral" | "happy" | "warning"; // Added mood type
 
 interface LiaAvatarRealisticProps {
   state: LiaState;
+  mood?: LiaMood; // Added mood prop
   className?: string;
 }
 
@@ -39,9 +41,17 @@ const stateConfig = {
   },
 };
 
-export const LiaAvatarRealistic = ({ state, className = "" }: LiaAvatarRealisticProps) => {
+export const LiaAvatarRealistic = ({ state, mood = "neutral", className = "" }: LiaAvatarRealisticProps) => {
   const config = stateConfig[state];
   const Icon = config.icon;
+
+  const eyeBlinkVariants = {
+    blink: {
+      scaleY: [1, 0.2, 1],
+      transition: { duration: 0.1, repeat: Infinity, repeatDelay: Math.random() * 5 + 2 },
+    },
+    open: { scaleY: 1 },
+  };
 
   return (
     <div className={`relative flex items-center justify-center ${className}`}>
@@ -101,10 +111,8 @@ export const LiaAvatarRealistic = ({ state, className = "" }: LiaAvatarRealistic
             {/* Eyes */}
             <div className="absolute top-16 left-12 flex gap-8">
               <motion.div
-                animate={{
-                  scaleY: state === "thinking" ? [1, 0.2, 1] : 1,
-                }}
-                transition={{ duration: 0.3, repeat: state === "thinking" ? Infinity : 0, repeatDelay: 2 }}
+                variants={eyeBlinkVariants}
+                animate={state === "idle" || state === "thinking" ? "blink" : "open"}
                 className="relative"
               >
                 <div className="w-6 h-6 bg-gradient-to-br from-amber-900 to-amber-950 rounded-full" />
@@ -119,10 +127,8 @@ export const LiaAvatarRealistic = ({ state, className = "" }: LiaAvatarRealistic
               </motion.div>
               
               <motion.div
-                animate={{
-                  scaleY: state === "thinking" ? [1, 0.2, 1] : 1,
-                }}
-                transition={{ duration: 0.3, repeat: state === "thinking" ? Infinity : 0, repeatDelay: 2 }}
+                variants={eyeBlinkVariants}
+                animate={state === "idle" || state === "thinking" ? "blink" : "open"}
                 className="relative"
               >
                 <div className="w-6 h-6 bg-gradient-to-br from-amber-900 to-amber-950 rounded-full" />

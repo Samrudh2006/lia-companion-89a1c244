@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { LiaAvatarRealistic, LiaState } from "@/components/LiaAvatarRealistic";
+import { LiaAvatarRealistic, LiaState, LiaMood } from "@/components/LiaAvatarRealistic";
 import { ModeIndicator, AssistantMode } from "@/components/ModeIndicator";
 import { StatusIndicator } from "@/components/StatusIndicator";
 import { ChatInput } from "@/components/ChatInput";
@@ -17,14 +17,17 @@ import { FlashcardSystem } from "@/components/FlashcardSystem";
 import { StudyPlanner } from "@/components/StudyPlanner";
 import { ProgressAnalytics } from "@/components/ProgressAnalytics";
 import { NotebookLM } from "@/components/NotebookLM";
+import { StudySessionStarter } from "@/components/StudySessionStarter"; // New import
+import { ExplainConcept } from "@/components/ExplainConcept"; // New import
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useLiaChat } from "@/hooks/useLiaChat";
 import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
 import { 
   Sparkles, Brain, FileText, Volume2, VolumeX, Settings, 
-  Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked
+  Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked, GraduationCap
 } from "lucide-react";
 import { toast } from "sonner";
+
 const Index = () => {
   const {
     messages,
@@ -38,6 +41,7 @@ const Index = () => {
     sendMessage,
     saveDocument,
     clearMemory,
+    toggleMemory, // New
     stopSpeaking,
     sessionId,
   } = useLiaChat();
@@ -52,9 +56,12 @@ const Index = () => {
   const [isStudyPlannerOpen, setIsStudyPlannerOpen] = useState(false);
   const [isProgressOpen, setIsProgressOpen] = useState(false);
   const [isNotebookOpen, setIsNotebookOpen] = useState(false);
+  const [isStudySessionStarterOpen, setIsStudySessionStarterOpen] = useState(false); // New
+  const [isExplainConceptOpen, setIsExplainConceptOpen] = useState(false); // New
   const [interimTranscript, setInterimTranscript] = useState("");
   const [isMuted, setIsMuted] = useState(false);
   const [isFloatingMode, setIsFloatingMode] = useState(false);
+  const [liaMood, setLiaMood] = useState<LiaMood>("neutral"); // New state for LIA's mood
   
   // Settings state
   const [settings, setSettings] = useState({
@@ -151,6 +158,14 @@ const Index = () => {
       setIsNotebookOpen(true);
       return;
     }
+    if (tool.id === "start_session") { // New tool for study session flow
+      setIsStudySessionStarterOpen(true);
+      return;
+    }
+    if (tool.id === "explain") { // New tool for Explain Concept
+      setIsExplainConceptOpen(true);
+      return;
+    }
     sendMessage(`${tool.prompt} `);
   }, [sendMessage]);
 
@@ -222,9 +237,20 @@ const Index = () => {
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
+                onClick={() => setIsStudySessionStarterOpen(true)} // New button for Study Session Starter
+                className="p-2 rounded-full bg-blue-500/20 text-blue-400 transition-colors"
+                title="Start Study Session"
+                disabled={mode === "focus"} // Disable in focus mode
+              >
+                <GraduationCap className="w-5 h-5" />
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setIsStudyPlannerOpen(true)}
                 className="p-2 rounded-full bg-blue-500/20 text-blue-400 transition-colors"
                 title="AI Study Planner"
+                disabled={mode === "focus"} // Disable in focus mode
               >
                 <Calendar className="w-5 h-5" />
               </motion.button>
@@ -234,6 +260,7 @@ const Index = () => {
                 onClick={() => setIsNotebookOpen(true)}
                 className="p-2 rounded-full bg-emerald-500/20 text-emerald-400 transition-colors"
                 title="Study Notebook"
+                disabled={mode === "focus"} // Disable in focus mode
               >
                 <BookMarked className="w-5 h-5" />
               </motion.button>
@@ -243,6 +270,7 @@ const Index = () => {
                 onClick={() => setIsProgressOpen(true)}
                 className="p-2 rounded-full bg-purple-500/20 text-purple-400 transition-colors"
                 title="Progress Analytics"
+                disabled={mode === "focus"} // Disable in focus mode
               >
                 <BarChart3 className="w-5 h-5" />
               </motion.button>
@@ -252,6 +280,7 @@ const Index = () => {
                 onClick={() => setIsPomodoroOpen(true)}
                 className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
                 title="Pomodoro Timer"
+                disabled={mode === "focus"} // Disable in focus mode
               >
                 <Timer className="w-5 h-5" />
               </motion.button>
@@ -261,6 +290,7 @@ const Index = () => {
                 onClick={() => setIsFlashcardsOpen(true)}
                 className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
                 title="Flashcards"
+                disabled={mode === "focus"} // Disable in focus mode
               >
                 <Layers className="w-5 h-5" />
               </motion.button>
@@ -274,6 +304,7 @@ const Index = () => {
               onClick={() => setIsAIToolsPanelOpen(true)}
               className="p-2 rounded-full bg-primary/20 text-primary glow-icon transition-colors"
               title="AI Tools"
+              disabled={mode === "focus"} // Disable in focus mode
             >
               <Zap className="w-5 h-5" />
             </motion.button>
@@ -286,6 +317,7 @@ const Index = () => {
               onClick={() => setIsStudyToolsPanelOpen(true)}
               className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
               title="Study Tools"
+              disabled={mode === "focus"} // Disable in focus mode
             >
               <BookOpen className="w-5 h-5 icon-glow-green" />
             </motion.button>
@@ -320,6 +352,7 @@ const Index = () => {
               isMemoryPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
             }`}
             title="View memories"
+            disabled={mode === "focus"} // Disable in focus mode
           >
             <Brain className="w-5 h-5" />
             {memories.length > 0 && (
@@ -336,6 +369,7 @@ const Index = () => {
               isDocumentPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
             }`}
             title="View documents"
+            disabled={mode === "focus"} // Disable in focus mode
           >
             <FileText className="w-5 h-5" />
             {documents.length > 0 && (
@@ -373,7 +407,7 @@ const Index = () => {
             transition={{ duration: 0.5 }}
             className="flex flex-col items-center gap-6"
           >
-            <LiaAvatarRealistic state={state} />
+            <LiaAvatarRealistic state={state} mood={liaMood} /> {/* Pass liaMood */}
             
             <div className="flex flex-col items-center gap-4">
               <StatusIndicator state={state} />
@@ -475,7 +509,7 @@ const Index = () => {
               onSend={sendMessage}
               isListening={isListening}
               onVoiceToggle={handleVoiceToggle}
-              placeholder={isSupported ? 'Type a message or say "Hey LIA"...' : "Type a message..."}
+              placeholder={isSupported ? (mode === "focus" ? "Stay focused. What's next?" : 'Type a message or say "Hey LIA"...') : "Type a message..."}
             />
           </div>
         </div>
@@ -485,6 +519,7 @@ const Index = () => {
       <MemoryPanel
         memories={memories}
         onClearMemory={clearMemory}
+        onToggleMemory={toggleMemory} // Pass toggleMemory
         isOpen={isMemoryPanelOpen}
         onClose={() => setIsMemoryPanelOpen(false)}
       />
@@ -543,6 +578,31 @@ const Index = () => {
         isOpen={isNotebookOpen}
         onClose={() => setIsNotebookOpen(false)}
         sessionId={sessionId}
+      />
+
+      <StudySessionStarter // New component
+        isOpen={isStudySessionStarterOpen}
+        onClose={() => setIsStudySessionStarterOpen(false)}
+        sessionId={sessionId}
+        onStartPomodoro={() => {
+          setIsStudySessionStarterOpen(false);
+          setIsPomodoroOpen(true);
+        }}
+        onStartFlashcards={() => {
+          setIsStudySessionStarterOpen(false);
+          setIsFlashcardsOpen(true);
+        }}
+        onStartQuiz={() => {
+          setIsStudySessionStarterOpen(false);
+          setIsNotebookOpen(true); // NotebookLM can handle quizzes
+        }}
+        sendMessage={sendMessage}
+      />
+
+      <ExplainConcept // New component
+        isOpen={isExplainConceptOpen}
+        onClose={() => setIsExplainConceptOpen(false)}
+        sendMessage={sendMessage}
       />
 
       {/* Subtle background gradient */}

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Brain, Trash2, X } from "lucide-react";
+import { Brain, Trash2, X, Check, XCircle } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 
 interface Memory {
   id: string;
@@ -8,11 +11,13 @@ interface Memory {
   key: string;
   value: string;
   importance: number;
+  remembered: boolean; // Added remembered field
 }
 
 interface MemoryPanelProps {
   memories: Memory[];
   onClearMemory: (key?: string) => void;
+  onToggleMemory: (id: string, remembered: boolean) => void; // New prop
   isOpen: boolean;
   onClose: () => void;
 }
@@ -24,7 +29,7 @@ const memoryTypeColors: Record<string, string> = {
   conversation: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
 };
 
-export const MemoryPanel = ({ memories, onClearMemory, isOpen, onClose }: MemoryPanelProps) => {
+export const MemoryPanel = ({ memories, onClearMemory, onToggleMemory, isOpen, onClose }: MemoryPanelProps) => {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -39,7 +44,7 @@ export const MemoryPanel = ({ memories, onClearMemory, isOpen, onClose }: Memory
           <div className="flex items-center justify-between p-4 border-b border-border/30">
             <div className="flex items-center gap-2">
               <Brain className="w-5 h-5 text-primary" />
-              <h3 className="font-semibold text-foreground">LIA's Memory</h3>
+              <h3 className="font-semibold text-foreground">What I Know About You</h3>
             </div>
             <button
               onClick={onClose}
@@ -63,27 +68,41 @@ export const MemoryPanel = ({ memories, onClearMemory, isOpen, onClose }: Memory
                   key={memory.id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className={`p-3 rounded-lg border ${memoryTypeColors[memory.memory_type] || 'bg-secondary/50 border-border/30'}`}
+                  className={`p-3 rounded-lg border ${memoryTypeColors[memory.memory_type] || 'bg-secondary/50 border-border/30'} ${!memory.remembered ? 'opacity-50 grayscale' : ''}`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-medium uppercase opacity-70">
-                          {memory.memory_type.replace('_', ' ')}
-                        </span>
-                        <span className="text-xs opacity-50">
-                          ★ {memory.importance}
-                        </span>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-xs font-medium uppercase opacity-70">
+                            {memory.memory_type.replace('_', ' ')}
+                          </span>
+                          <span className="text-xs opacity-50">
+                            ★ {memory.importance}
+                          </span>
+                        </div>
+                        <p className="text-xs font-medium opacity-80">{memory.key}</p>
+                        <p className="text-sm mt-1">{memory.value}</p>
                       </div>
-                      <p className="text-xs font-medium opacity-80">{memory.key}</p>
-                      <p className="text-sm mt-1">{memory.value}</p>
+                      <button
+                        onClick={() => onClearMemory(memory.key)}
+                        className="p-1 rounded hover:bg-destructive/20 transition-colors"
+                        title="Delete memory"
+                      >
+                        <Trash2 className="w-3 h-3 text-destructive" />
+                      </button>
                     </div>
-                    <button
-                      onClick={() => onClearMemory(memory.key)}
-                      className="p-1 rounded hover:bg-destructive/20 transition-colors"
-                    >
-                      <Trash2 className="w-3 h-3 text-destructive" />
-                    </button>
+                    <div className="flex items-center justify-between pt-2 border-t border-border/30">
+                      <Label htmlFor={`remember-switch-${memory.id}`} className="text-xs flex items-center gap-1">
+                        {memory.remembered ? <Check className="w-3 h-3 text-green-500" /> : <XCircle className="w-3 h-3 text-red-500" />}
+                        {memory.remembered ? "Remembering" : "Don't remember"}
+                      </Label>
+                      <Switch
+                        id={`remember-switch-${memory.id}`}
+                        checked={memory.remembered}
+                        onCheckedChange={(checked) => onToggleMemory(memory.id, checked)}
+                      />
+                    </div>
                   </div>
                 </motion.div>
               ))

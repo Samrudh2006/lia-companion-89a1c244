@@ -14,6 +14,7 @@ interface Memory {
   key: string;
   value: string;
   importance: number;
+  remembered: boolean; // Added remembered field
 }
 
 interface Document {
@@ -43,7 +44,7 @@ export const useLiaChat = () => {
     // Add initial greeting
     const greeting: Message = {
       id: 'initial',
-      text: "Hello! I'm LIA, your personal AI assistant. Say \"Hey LIA\" or type a message to start talking with me. I can help you study, stay focused, and remember important things about you.",
+      text: "Hello! I'm LIA, your personal AI assistant. I can help you study, stay focused, and remember important things about you. Say \"Hey LIA\" or type a message to start talking with me.",
       isUser: false,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
@@ -89,6 +90,7 @@ export const useLiaChat = () => {
           key: memory.key,
           value: memory.value,
           importance: memory.importance,
+          remembered: memory.remembered ?? true, // Default to true
         }, { 
           onConflict: 'session_id,key',
           ignoreDuplicates: false 
@@ -111,6 +113,25 @@ export const useLiaChat = () => {
       return data;
     } catch (error) {
       console.error('Error saving memory:', error);
+      return null;
+    }
+  };
+
+  const toggleMemory = async (id: string, remembered: boolean) => {
+    try {
+      const { data, error } = await supabase
+        .from('memories')
+        .update({ remembered })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setMemories(prev => prev.map(m => m.id === id ? data : m));
+      return data;
+    } catch (error) {
+      console.error('Error toggling memory:', error);
       return null;
     }
   };
@@ -259,12 +280,15 @@ export const useLiaChat = () => {
         content: m.text,
       }));
 
+      // Filter memories to only include 'remembered' ones
+      const activeMemories = memories.filter(m => m.remembered);
+
       const response = await supabase.functions.invoke('lia-chat', {
         body: {
           message: text,
           sessionId,
           mode,
-          memories,
+          memories: activeMemories, // Pass filtered memories
           documents,
           chatHistory,
         },
@@ -282,6 +306,7 @@ export const useLiaChat = () => {
             key: hint.key,
             value: hint.value,
             importance: hint.importance,
+            remembered: true, // New memories are remembered by default
           });
         }
       }
@@ -319,7 +344,7 @@ export const useLiaChat = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, memories, documents, mode, sessionId]);
+  }, [messages, memories, documents, mode, sessionId, saveMemory, playAudio]);
 
   const clearMemory = async (key?: string) => {
     try {
@@ -347,6 +372,7 @@ export const useLiaChat = () => {
     setState,
     sendMessage,
     saveMemory,
+    toggleMemory, // Expose toggleMemory
     saveDocument,
     clearMemory,
     stopSpeaking,
