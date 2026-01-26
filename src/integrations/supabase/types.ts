@@ -65,6 +65,42 @@ export type Database = {
         }
         Relationships: []
       }
+      flashcards: {
+        Row: {
+          back: string
+          created_at: string
+          deck_name: string | null
+          difficulty: number | null
+          front: string
+          id: string
+          next_review: string | null
+          review_count: number | null
+          session_id: string
+        }
+        Insert: {
+          back: string
+          created_at?: string
+          deck_name?: string | null
+          difficulty?: number | null
+          front: string
+          id?: string
+          next_review?: string | null
+          review_count?: number | null
+          session_id: string
+        }
+        Update: {
+          back?: string
+          created_at?: string
+          deck_name?: string | null
+          difficulty?: number | null
+          front?: string
+          id?: string
+          next_review?: string | null
+          review_count?: number | null
+          session_id?: string
+        }
+        Relationships: []
+      }
       memories: {
         Row: {
           created_at: string
@@ -95,6 +131,93 @@ export type Database = {
           session_id?: string
           updated_at?: string
           value?: string
+        }
+        Relationships: []
+      }
+      pomodoro_sessions: {
+        Row: {
+          break_minutes: number | null
+          completed: boolean | null
+          completed_at: string | null
+          duration_minutes: number | null
+          id: string
+          session_id: string
+          started_at: string
+          task_name: string | null
+        }
+        Insert: {
+          break_minutes?: number | null
+          completed?: boolean | null
+          completed_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          session_id: string
+          started_at?: string
+          task_name?: string | null
+        }
+        Update: {
+          break_minutes?: number | null
+          completed?: boolean | null
+          completed_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          session_id?: string
+          started_at?: string
+          task_name?: string | null
+        }
+        Relationships: []
+      }
+      user_settings: {
+        Row: {
+          auto_listen: boolean | null
+          created_at: string
+          dark_mode: boolean | null
+          glow_effects: boolean | null
+          id: string
+          language: string | null
+          notifications: boolean | null
+          privacy_mode: boolean | null
+          session_id: string
+          sound_effects: boolean | null
+          speech_rate: number | null
+          updated_at: string
+          voice_enabled: boolean | null
+          voice_id: string | null
+          volume: number | null
+        }
+        Insert: {
+          auto_listen?: boolean | null
+          created_at?: string
+          dark_mode?: boolean | null
+          glow_effects?: boolean | null
+          id?: string
+          language?: string | null
+          notifications?: boolean | null
+          privacy_mode?: boolean | null
+          session_id: string
+          sound_effects?: boolean | null
+          speech_rate?: number | null
+          updated_at?: string
+          voice_enabled?: boolean | null
+          voice_id?: string | null
+          volume?: number | null
+        }
+        Update: {
+          auto_listen?: boolean | null
+          created_at?: string
+          dark_mode?: boolean | null
+          glow_effects?: boolean | null
+          id?: string
+          language?: string | null
+          notifications?: boolean | null
+          privacy_mode?: boolean | null
+          session_id?: string
+          sound_effects?: boolean | null
+          speech_rate?: number | null
+          updated_at?: string
+          voice_enabled?: boolean | null
+          voice_id?: string | null
+          volume?: number | null
         }
         Relationships: []
       }

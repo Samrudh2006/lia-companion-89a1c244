@@ -12,14 +12,15 @@ import { SettingsPanel } from "@/components/SettingsPanel";
 import { FloatingWidget } from "@/components/FloatingWidget";
 import { AIToolsPanel, AITool } from "@/components/AIToolsPanel";
 import { StudyToolsPanel, StudyTool } from "@/components/StudyToolsPanel";
+import { PomodoroTimer } from "@/components/PomodoroTimer";
+import { FlashcardSystem } from "@/components/FlashcardSystem";
 import { useLiaChat } from "@/hooks/useLiaChat";
 import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
 import { 
   Sparkles, Brain, FileText, Volume2, VolumeX, Settings, 
-  Minimize2, Maximize2, Zap, BookOpen, Target 
+  Minimize2, Maximize2, Zap, BookOpen, Target, Timer, Layers
 } from "lucide-react";
 import { toast } from "sonner";
-import liaAvatar from "@/assets/lia-avatar.png";
 
 const Index = () => {
   const {
@@ -35,6 +36,7 @@ const Index = () => {
     saveDocument,
     clearMemory,
     stopSpeaking,
+    sessionId,
   } = useLiaChat();
 
   const [isMemoryPanelOpen, setIsMemoryPanelOpen] = useState(false);
@@ -42,6 +44,8 @@ const Index = () => {
   const [isSettingsPanelOpen, setIsSettingsPanelOpen] = useState(false);
   const [isAIToolsPanelOpen, setIsAIToolsPanelOpen] = useState(false);
   const [isStudyToolsPanelOpen, setIsStudyToolsPanelOpen] = useState(false);
+  const [isPomodoroOpen, setIsPomodoroOpen] = useState(false);
+  const [isFlashcardsOpen, setIsFlashcardsOpen] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
   const [isMuted, setIsMuted] = useState(false);
   const [isFloatingMode, setIsFloatingMode] = useState(false);
@@ -116,11 +120,23 @@ const Index = () => {
 
   const handleAIToolSelect = useCallback((tool: AITool) => {
     setIsAIToolsPanelOpen(false);
+    if (tool.id === "timer") {
+      setIsPomodoroOpen(true);
+      return;
+    }
     sendMessage(`${tool.prompt} `);
   }, [sendMessage]);
 
   const handleStudyToolSelect = useCallback((tool: StudyTool) => {
     setIsStudyToolsPanelOpen(false);
+    if (tool.id === "pomodoro") {
+      setIsPomodoroOpen(true);
+      return;
+    }
+    if (tool.id === "flashcards") {
+      setIsFlashcardsOpen(true);
+      return;
+    }
     sendMessage(`${tool.prompt} `);
   }, [sendMessage]);
 
@@ -168,11 +184,12 @@ const Index = () => {
       {/* Header */}
       <header className="flex items-center justify-between px-4 lg:px-6 py-4 border-b border-border/50">
         <div className="flex items-center gap-3">
-          <motion.div 
-            whileHover={{ scale: 1.05 }}
-            className="w-12 h-12 rounded-full overflow-hidden border-2 border-primary/30 glow-primary"
+          <motion.div
+            animate={{ rotate: [0, 360] }}
+            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+            className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-lia-glow-secondary flex items-center justify-center"
           >
-            <img src={liaAvatar} alt="LIA" className="w-full h-full object-cover" />
+            <Sparkles className="w-6 h-6 text-primary-foreground" />
           </motion.div>
           <div>
             <h1 className="text-lg font-semibold text-gradient">LIA</h1>
@@ -186,6 +203,29 @@ const Index = () => {
 
         <div className="flex items-center gap-2">
           {/* Mode-specific tools button */}
+          {mode === "study" && (
+            <>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsPomodoroOpen(true)}
+                className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
+                title="Pomodoro Timer"
+              >
+                <Timer className="w-5 h-5" />
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsFlashcardsOpen(true)}
+                className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
+                title="Flashcards"
+              >
+                <Layers className="w-5 h-5" />
+              </motion.button>
+            </>
+          )}
+          
           {mode === "focus" && (
             <motion.button
               whileHover={{ scale: 1.1 }}
@@ -432,6 +472,18 @@ const Index = () => {
         isOpen={isStudyToolsPanelOpen}
         onClose={() => setIsStudyToolsPanelOpen(false)}
         onToolSelect={handleStudyToolSelect}
+      />
+
+      <PomodoroTimer
+        isOpen={isPomodoroOpen}
+        onClose={() => setIsPomodoroOpen(false)}
+        sessionId={sessionId}
+      />
+
+      <FlashcardSystem
+        isOpen={isFlashcardsOpen}
+        onClose={() => setIsFlashcardsOpen(false)}
+        sessionId={sessionId}
       />
 
       {/* Subtle background gradient */}

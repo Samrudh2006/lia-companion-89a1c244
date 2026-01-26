@@ -140,33 +140,43 @@ export const useLiaChat = () => {
   const playAudio = async (text: string) => {
     try {
       setState('speaking');
-      
-      const response = await supabase.functions.invoke('elevenlabs-tts', {
-        body: { text },
-      });
 
-      if (response.error) throw response.error;
-      
-      const { audioContent } = response.data;
-      if (!audioContent) throw new Error('No audio content received');
-
-      // Create audio from base64
-      const audioUrl = `data:audio/mpeg;base64,${audioContent}`;
-      const audio = new Audio(audioUrl);
-      audioRef.current = audio;
-
-      audio.onended = () => {
+      // Use Web Speech API as primary method
+      if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        
+        // Configure voice settings
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+        utterance.volume = 1.0;
+        
+        // Try to use a female voice
+        const voices = speechSynthesis.getVoices();
+        const femaleVoice = voices.find(v => 
+          v.name.toLowerCase().includes('female') || 
+          v.name.toLowerCase().includes('samantha') ||
+          v.name.toLowerCase().includes('zira') ||
+          v.name.toLowerCase().includes('karen')
+        ) || voices.find(v => v.lang.startsWith('en'));
+        
+        if (femaleVoice) {
+          utterance.voice = femaleVoice;
+        }
+        
+        utterance.onend = () => {
+          setState('idle');
+        };
+        
+        utterance.onerror = (error) => {
+          console.error('Speech synthesis error:', error);
+          setState('idle');
+        };
+        
+        speechSynthesis.speak(utterance);
+      } else {
+        console.warn('Speech synthesis not supported');
         setState('idle');
-        audioRef.current = null;
-      };
-
-      audio.onerror = () => {
-        console.error('Audio playback error');
-        setState('idle');
-        audioRef.current = null;
-      };
-
-      await audio.play();
+      }
     } catch (error) {
       console.error('Error playing audio:', error);
       setState('idle');
@@ -174,9 +184,8 @@ export const useLiaChat = () => {
   };
 
   const stopSpeaking = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
+    if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
     }
     setState('idle');
   }, []);
