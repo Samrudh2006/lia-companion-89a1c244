@@ -1,6 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Mic, Brain, Volume2, User } from "lucide-react";
-import liaAvatar from "@/assets/lia-avatar.png";
 
 export type LiaState = "idle" | "listening" | "thinking" | "speaking";
 
@@ -81,89 +80,115 @@ export const LiaAvatarRealistic = ({ state, className = "" }: LiaAvatarRealistic
         transition={state === "idle" ? { duration: 4, repeat: Infinity, ease: "easeInOut" } : {}}
         className={`relative w-64 h-64 rounded-full ${config.glowClass} transition-all duration-500 overflow-hidden`}
       >
-        {/* Avatar ring with gradient */}
-        <motion.div 
-          animate={state !== "idle" ? { rotate: 360 } : {}}
-          transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-          className={`absolute inset-0 rounded-full border-4 ${config.ringColor} transition-colors duration-500`}
-          style={{
-            background: state !== "idle" 
-              ? `conic-gradient(from 0deg, transparent, hsl(var(--primary) / 0.3), transparent)`
-              : undefined
-          }}
-        />
-        
-        {/* Inner glow layer */}
-        <motion.div
-          animate={{ opacity: [0.5, 0.8, 0.5] }}
-          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute inset-2 rounded-full bg-gradient-to-br from-card/50 to-secondary/30"
-        />
-
-        {/* Avatar image */}
-        <div className="absolute inset-4 rounded-full overflow-hidden">
-          <img 
-            src={liaAvatar}
-            alt="LIA Avatar"
-            className="w-full h-full object-cover"
-          />
-          
-          {/* Lip sync overlay when speaking */}
-          <AnimatePresence>
-            {state === "speaking" && (
+        {/* Animated 3D Avatar Face */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          {/* Head */}
+          <motion.div
+            animate={{
+              y: state === "speaking" ? [0, -5, 0] : 0,
+            }}
+            transition={{ duration: 0.5, repeat: state === "speaking" ? Infinity : 0 }}
+            className="relative w-48 h-48"
+          >
+            {/* Face circle */}
+            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-amber-100 to-amber-200 border-4 border-amber-300/30" />
+            
+            {/* Hair */}
+            <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-40 h-32 bg-gradient-to-b from-amber-900 to-amber-800 rounded-t-full" />
+            <div className="absolute -top-4 left-8 w-24 h-20 bg-gradient-to-br from-amber-900 to-amber-800 rounded-full" />
+            <div className="absolute -top-4 right-8 w-24 h-20 bg-gradient-to-bl from-amber-900 to-amber-800 rounded-full" />
+            
+            {/* Eyes */}
+            <div className="absolute top-16 left-12 flex gap-8">
               <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="absolute bottom-[22%] left-1/2 -translate-x-1/2 pointer-events-none"
+                animate={{
+                  scaleY: state === "thinking" ? [1, 0.2, 1] : 1,
+                }}
+                transition={{ duration: 0.3, repeat: state === "thinking" ? Infinity : 0, repeatDelay: 2 }}
+                className="relative"
               >
-                {/* Mouth animation overlay */}
+                <div className="w-6 h-6 bg-gradient-to-br from-amber-900 to-amber-950 rounded-full" />
                 <motion.div
                   animate={{
-                    scaleY: [1, 1.8, 0.6, 1.4, 1],
-                    scaleX: [1, 0.85, 1.15, 0.9, 1],
+                    scale: state === "listening" ? [1, 1.2, 1] : 1,
                   }}
-                  transition={{
-                    duration: 0.25,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  className="w-8 h-3 rounded-full"
-                  style={{
-                    background: "rgba(180, 120, 110, 0.6)",
-                    boxShadow: "0 0 10px rgba(0,0,0,0.3)",
-                    mixBlendMode: "multiply",
-                  }}
+                  transition={{ duration: 1, repeat: state === "listening" ? Infinity : 0 }}
+                  className="absolute inset-1 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full"
                 />
+                <div className="absolute top-1 left-1 w-2 h-2 bg-white rounded-full" />
               </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Listening indicator glow on face */}
-          <AnimatePresence>
-            {state === "listening" && (
+              
               <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: [0.2, 0.4, 0.2] }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 1.5, repeat: Infinity }}
-                className="absolute inset-0 rounded-full bg-lia-listening/20"
-              />
-            )}
-          </AnimatePresence>
-
-          {/* Thinking indicator on face */}
-          <AnimatePresence>
-            {state === "thinking" && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: [0.1, 0.3, 0.1] }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 1, repeat: Infinity }}
-                className="absolute inset-0 rounded-full bg-lia-thinking/20"
-              />
-            )}
-          </AnimatePresence>
+                animate={{
+                  scaleY: state === "thinking" ? [1, 0.2, 1] : 1,
+                }}
+                transition={{ duration: 0.3, repeat: state === "thinking" ? Infinity : 0, repeatDelay: 2 }}
+                className="relative"
+              >
+                <div className="w-6 h-6 bg-gradient-to-br from-amber-900 to-amber-950 rounded-full" />
+                <motion.div
+                  animate={{
+                    scale: state === "listening" ? [1, 1.2, 1] : 1,
+                  }}
+                  transition={{ duration: 1, repeat: state === "listening" ? Infinity : 0 }}
+                  className="absolute inset-1 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full"
+                />
+                <div className="absolute top-1 left-1 w-2 h-2 bg-white rounded-full" />
+              </motion.div>
+            </div>
+            
+            {/* Nose */}
+            <div className="absolute top-24 left-1/2 -translate-x-1/2 w-3 h-4 bg-gradient-to-b from-amber-200 to-amber-300 rounded-full" />
+            
+            {/* Mouth - animated for speaking */}
+            <div className="absolute top-32 left-1/2 -translate-x-1/2">
+              <AnimatePresence mode="wait">
+                {state === "speaking" ? (
+                  <motion.div
+                    key="speaking"
+                    initial={{ scaleY: 0 }}
+                    animate={{ 
+                      scaleY: [0.5, 1.5, 0.8, 1.3, 0.6, 1.2, 0.7],
+                      scaleX: [1, 0.9, 1.1, 0.95, 1.05, 0.92, 1],
+                    }}
+                    exit={{ scaleY: 0 }}
+                    transition={{ duration: 0.5, repeat: Infinity }}
+                    className="w-8 h-6 bg-gradient-to-b from-rose-400 to-rose-500 rounded-full"
+                  />
+                ) : state === "thinking" ? (
+                  <motion.div
+                    key="thinking"
+                    animate={{ x: [-2, 2, -2] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                    className="w-8 h-2 bg-amber-400 rounded-full"
+                  />
+                ) : (
+                  <motion.div
+                    key="idle"
+                    animate={{ scale: [1, 1.05, 1] }}
+                    transition={{ duration: 3, repeat: Infinity }}
+                    className="w-8 h-3 bg-gradient-to-b from-rose-300 to-rose-400 rounded-full"
+                  />
+                )}
+              </AnimatePresence>
+            </div>
+            
+            {/* Cheeks */}
+            <motion.div
+              animate={{
+                opacity: state === "speaking" ? [0.3, 0.6, 0.3] : 0.3,
+              }}
+              transition={{ duration: 0.5, repeat: state === "speaking" ? Infinity : 0 }}
+              className="absolute top-20 left-6 w-8 h-8 bg-rose-300 rounded-full opacity-30 blur-sm"
+            />
+            <motion.div
+              animate={{
+                opacity: state === "speaking" ? [0.3, 0.6, 0.3] : 0.3,
+              }}
+              transition={{ duration: 0.5, repeat: state === "speaking" ? Infinity : 0 }}
+              className="absolute top-20 right-6 w-8 h-8 bg-rose-300 rounded-full opacity-30 blur-sm"
+            />
+          </motion.div>
         </div>
 
         {/* State icon badge */}
