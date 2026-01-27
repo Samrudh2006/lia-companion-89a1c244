@@ -38,13 +38,18 @@ interface UseVoiceRecognitionOptions {
   onInterimTranscript?: (text: string) => void;
   continuous?: boolean;
   language?: string;
+  autoDetectLanguage?: boolean;
 }
+
+// Supported languages for auto-detection
+const SUPPORTED_LANGUAGES = ['en-US', 'en-IN', 'te-IN', 'hi-IN'];
 
 export const useVoiceRecognition = ({
   onTranscript,
   onInterimTranscript,
   continuous = false,
   language = 'en-US',
+  autoDetectLanguage = true,
 }: UseVoiceRecognitionOptions) => {
   const [isListening, setIsListening] = useState(false);
   const [isSupported, setIsSupported] = useState(false);

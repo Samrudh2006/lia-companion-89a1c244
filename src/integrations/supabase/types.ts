@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      achievements: {
+        Row: {
+          created_at: string
+          description: string
+          icon: string
+          id: string
+          name: string
+          points: number | null
+          requirement_type: string
+          requirement_value: number
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          icon: string
+          id?: string
+          name: string
+          points?: number | null
+          requirement_type: string
+          requirement_value: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          name?: string
+          points?: number | null
+          requirement_type?: string
+          requirement_value?: number
+        }
+        Relationships: []
+      }
       chat_history: {
         Row: {
           content: string
@@ -37,6 +70,71 @@ export type Database = {
           session_id?: string
         }
         Relationships: []
+      }
+      daily_challenges: {
+        Row: {
+          created_at: string
+          date: string
+          description: string
+          id: string
+          points_reward: number | null
+          target_value: number
+          title: string
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          date?: string
+          description: string
+          id?: string
+          points_reward?: number | null
+          target_value: number
+          title: string
+          type: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          description?: string
+          id?: string
+          points_reward?: number | null
+          target_value?: number
+          title?: string
+          type?: string
+        }
+        Relationships: []
+      }
+      deck_collaborators: {
+        Row: {
+          can_edit: boolean | null
+          deck_id: string | null
+          id: string
+          joined_at: string
+          session_id: string
+        }
+        Insert: {
+          can_edit?: boolean | null
+          deck_id?: string | null
+          id?: string
+          joined_at?: string
+          session_id: string
+        }
+        Update: {
+          can_edit?: boolean | null
+          deck_id?: string | null
+          id?: string
+          joined_at?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deck_collaborators_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "shared_decks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       documents: {
         Row: {
@@ -98,6 +196,54 @@ export type Database = {
           next_review?: string | null
           review_count?: number | null
           session_id?: string
+        }
+        Relationships: []
+      }
+      leaderboard_entries: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          flashcards_mastered: number | null
+          id: string
+          level: number | null
+          quizzes_completed: number | null
+          quizzes_perfect: number | null
+          session_id: string
+          study_streak: number | null
+          total_points: number | null
+          total_study_time_minutes: number | null
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          flashcards_mastered?: number | null
+          id?: string
+          level?: number | null
+          quizzes_completed?: number | null
+          quizzes_perfect?: number | null
+          session_id: string
+          study_streak?: number | null
+          total_points?: number | null
+          total_study_time_minutes?: number | null
+          updated_at?: string
+          username?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          flashcards_mastered?: number | null
+          id?: string
+          level?: number | null
+          quizzes_completed?: number | null
+          quizzes_perfect?: number | null
+          session_id?: string
+          study_streak?: number | null
+          total_points?: number | null
+          total_study_time_minutes?: number | null
+          updated_at?: string
+          username?: string
         }
         Relationships: []
       }
@@ -166,6 +312,210 @@ export type Database = {
           task_name?: string | null
         }
         Relationships: []
+      }
+      quiz_attempts: {
+        Row: {
+          answers: Json
+          completed_at: string
+          id: string
+          quiz_id: string | null
+          score: number
+          session_id: string
+          time_taken_seconds: number | null
+          total_questions: number
+        }
+        Insert: {
+          answers?: Json
+          completed_at?: string
+          id?: string
+          quiz_id?: string | null
+          score?: number
+          session_id: string
+          time_taken_seconds?: number | null
+          total_questions: number
+        }
+        Update: {
+          answers?: Json
+          completed_at?: string
+          id?: string
+          quiz_id?: string | null
+          score?: number
+          session_id?: string
+          time_taken_seconds?: number | null
+          total_questions?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_attempts_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quizzes: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          questions: Json
+          session_id: string
+          source_id: string | null
+          source_type: string
+          time_limit_minutes: number | null
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          questions?: Json
+          session_id: string
+          source_id?: string | null
+          source_type: string
+          time_limit_minutes?: number | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          questions?: Json
+          session_id?: string
+          source_id?: string | null
+          source_type?: string
+          time_limit_minutes?: number | null
+          title?: string
+        }
+        Relationships: []
+      }
+      shared_decks: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_public: boolean | null
+          name: string
+          session_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_public?: boolean | null
+          name: string
+          session_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_public?: boolean | null
+          name?: string
+          session_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      study_streaks: {
+        Row: {
+          created_at: string
+          current_streak: number | null
+          id: string
+          last_study_date: string | null
+          longest_streak: number | null
+          session_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_streak?: number | null
+          id?: string
+          last_study_date?: string | null
+          longest_streak?: number | null
+          session_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_streak?: number | null
+          id?: string
+          last_study_date?: string | null
+          longest_streak?: number | null
+          session_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_achievements: {
+        Row: {
+          achievement_id: string | null
+          earned_at: string
+          id: string
+          session_id: string
+        }
+        Insert: {
+          achievement_id?: string | null
+          earned_at?: string
+          id?: string
+          session_id: string
+        }
+        Update: {
+          achievement_id?: string | null
+          earned_at?: string
+          id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_achievements_achievement_id_fkey"
+            columns: ["achievement_id"]
+            isOneToOne: false
+            referencedRelation: "achievements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_challenge_progress: {
+        Row: {
+          challenge_id: string | null
+          completed: boolean | null
+          completed_at: string | null
+          created_at: string
+          current_value: number | null
+          id: string
+          session_id: string
+        }
+        Insert: {
+          challenge_id?: string | null
+          completed?: boolean | null
+          completed_at?: string | null
+          created_at?: string
+          current_value?: number | null
+          id?: string
+          session_id: string
+        }
+        Update: {
+          challenge_id?: string | null
+          completed?: boolean | null
+          completed_at?: string | null
+          created_at?: string
+          current_value?: number | null
+          id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_challenge_progress_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "daily_challenges"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_settings: {
         Row: {

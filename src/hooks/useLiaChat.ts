@@ -67,7 +67,12 @@ export const useLiaChat = () => {
         .order('importance', { ascending: false });
 
       if (error) throw error;
-      setMemories(data || []);
+      // Map database data to Memory interface with default remembered value
+      const mappedData: Memory[] = (data || []).map(m => ({
+        ...m,
+        remembered: true, // Default to true since DB doesn't have this column
+      }));
+      setMemories(mappedData);
     } catch (error) {
       console.error('Error loading memories:', error);
     }
@@ -97,7 +102,6 @@ export const useLiaChat = () => {
           key: memory.key,
           value: memory.value,
           importance: memory.importance,
-          remembered: memory.remembered ?? true, // Default to true
         }, { 
           onConflict: 'session_id,key',
           ignoreDuplicates: false 
@@ -107,17 +111,23 @@ export const useLiaChat = () => {
 
       if (error) throw error;
       
+      // Map to Memory interface with remembered field
+      const memoryData: Memory = {
+        ...data,
+        remembered: memory.remembered ?? true,
+      };
+      
       setMemories(prev => {
         const existing = prev.findIndex(m => m.key === memory.key);
         if (existing >= 0) {
           const updated = [...prev];
-          updated[existing] = data;
+          updated[existing] = memoryData;
           return updated;
         }
-        return [...prev, data];
+        return [...prev, memoryData];
       });
 
-      return data;
+      return memoryData;
     } catch (error) {
       console.error('Error saving memory:', error);
       return null;
@@ -125,22 +135,11 @@ export const useLiaChat = () => {
   };
 
   const toggleMemory = async (id: string, remembered: boolean) => {
-    try {
-      const { data, error } = await supabase
-        .from('memories')
-        .update({ remembered })
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setMemories(prev => prev.map(m => m.id === id ? data : m));
-      return data;
-    } catch (error) {
-      console.error('Error toggling memory:', error);
-      return null;
-    }
+    // Toggle memory state locally only (DB doesn't have this column)
+    setMemories(prev => prev.map(m => 
+      m.id === id ? { ...m, remembered } : m
+    ));
+    return { id, remembered };
   };
 
   const saveDocument = async (name: string, content: string, fileType?: string) => {
@@ -166,25 +165,47 @@ export const useLiaChat = () => {
   };
 
   const playAudioWithFallback = async (text: string) => {
-    // Use Web Speech API for reliable TTS
+    // Use Web Speech API for reliable TTS with natural voice selection
     if ('speechSynthesis' in window) {
       return new Promise<void>((resolve, reject) => {
+        // Cancel any ongoing speech first
+        speechSynthesis.cancel();
+        
         const utterance = new SpeechSynthesisUtterance(text);
         
-        // Configure voice settings
+        // Configure voice settings for natural speech
         utterance.rate = 1.0;
         utterance.pitch = 1.0;
         utterance.volume = 1.0;
         
-        // Try to use a female voice for LIA
+        // Get available voices
         const voices = speechSynthesis.getVoices();
-        const preferredVoice = voices.find(v => 
-          v.name.toLowerCase().includes('female') || 
-          v.name.toLowerCase().includes('samantha') ||
-          v.name.toLowerCase().includes('zira') ||
-          v.name.toLowerCase().includes('victoria') ||
-          v.name.toLowerCase().includes('karen')
-        ) || voices.find(v => v.lang.startsWith('en'));
+        
+        // Detect language (simple check for Telugu/Hindi characters)
+        const hasTeluguChars = /[\u0C00-\u0C7F]/.test(text);
+        const hasHindiChars = /[\u0900-\u097F]/.test(text);
+        
+        let preferredVoice = null;
+        
+        if (hasTeluguChars) {
+          // Try to find Telugu voice
+          preferredVoice = voices.find(v => v.lang.startsWith('te'));
+        } else if (hasHindiChars) {
+          // Try to find Hindi voice
+          preferredVoice = voices.find(v => v.lang.startsWith('hi'));
+        }
+        
+        // Fallback to English female voices
+        if (!preferredVoice) {
+          preferredVoice = voices.find(v => 
+            v.name.toLowerCase().includes('female') || 
+            v.name.toLowerCase().includes('samantha') ||
+            v.name.toLowerCase().includes('zira') ||
+            v.name.toLowerCase().includes('victoria') ||
+            v.name.toLowerCase().includes('karen') ||
+            v.name.toLowerCase().includes('google') && v.lang.startsWith('en')
+          ) || voices.find(v => v.lang.startsWith('en'));
+        }
         
         if (preferredVoice) {
           utterance.voice = preferredVoice;
