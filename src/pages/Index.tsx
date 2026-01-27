@@ -19,17 +19,21 @@ import { ProgressAnalytics } from "@/components/ProgressAnalytics";
 import { NotebookLM } from "@/components/NotebookLM";
 import { StudySessionStarter } from "@/components/StudySessionStarter";
 import { ExplainConcept } from "@/components/ExplainConcept";
-import { StudySessionIndicator } from "@/components/StudySessionIndicator"; // New import
-import { DailyStudyBrainPanel } from "@/components/DailyStudyBrainPanel"; // New import
+import { StudySessionIndicator } from "@/components/StudySessionIndicator";
+import { DailyStudyBrainPanel } from "@/components/DailyStudyBrainPanel";
+import { GamificationPanel } from "@/components/GamificationPanel";
+import { QuizGenerator } from "@/components/QuizGenerator";
+import { CollaborativeStudy } from "@/components/CollaborativeStudy";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useLiaChat } from "@/hooks/useLiaChat";
 import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
 import { 
   Sparkles, Brain, FileText, Volume2, VolumeX, Settings, 
-  Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked, GraduationCap, LayoutDashboard
+  Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked, GraduationCap, LayoutDashboard,
+  Trophy, Users, HelpCircle
 } from "lucide-react";
 import { toast } from "sonner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"; // New imports
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const Index = () => {
   const {
@@ -63,7 +67,10 @@ const Index = () => {
   const [isNotebookOpen, setIsNotebookOpen] = useState(false);
   const [isStudySessionStarterOpen, setIsStudySessionStarterOpen] = useState(false);
   const [isExplainConceptOpen, setIsExplainConceptOpen] = useState(false);
-  const [isDailyStudyBrainOpen, setIsDailyStudyBrainOpen] = useState(false); // New
+  const [isDailyStudyBrainOpen, setIsDailyStudyBrainOpen] = useState(false);
+  const [isGamificationOpen, setIsGamificationOpen] = useState(false);
+  const [isQuizGeneratorOpen, setIsQuizGeneratorOpen] = useState(false);
+  const [isCollaborativeOpen, setIsCollaborativeOpen] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
   const [isMuted, setIsMuted] = useState(false);
   const [isFloatingMode, setIsFloatingMode] = useState(false);
@@ -243,6 +250,57 @@ const Index = () => {
             <StudySessionIndicator session={activeStudySession} />
           )}
 
+          {/* Gamification Hub */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsGamificationOpen(true)}
+                className={`p-2 rounded-full bg-yellow-500/20 text-yellow-500 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                title="Gamification & Achievements"
+                disabled={disabledInFocusMode}
+              >
+                <Trophy className="w-5 h-5" />
+              </motion.button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
+
+          {/* Quiz Generator */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsQuizGeneratorOpen(true)}
+                className={`p-2 rounded-full bg-pink-500/20 text-pink-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                title="AI Quiz Generator"
+                disabled={disabledInFocusMode}
+              >
+                <HelpCircle className="w-5 h-5" />
+              </motion.button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
+
+          {/* Collaborative Study */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsCollaborativeOpen(true)}
+                className={`p-2 rounded-full bg-cyan-500/20 text-cyan-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                title="Collaborative Study"
+                disabled={disabledInFocusMode}
+              >
+                <Users className="w-5 h-5" />
+              </motion.button>
+            </TooltipTrigger>
+            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
+          </Tooltip>
+
           {/* Daily Study Brain button */}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -250,7 +308,7 @@ const Index = () => {
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setIsDailyStudyBrainOpen(true)}
-                className={`p-2 rounded-full bg-purple-500/20 text-purple-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                className={`p-2 rounded-full bg-primary/20 text-primary transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
                 title="Daily Study Brain"
                 disabled={disabledInFocusMode}
               >
@@ -700,6 +758,27 @@ const Index = () => {
           setIsFlashcardsOpen(true);
         }}
         sendMessage={sendMessage}
+      />
+
+      {/* Gamification Panel */}
+      <GamificationPanel
+        isOpen={isGamificationOpen}
+        onClose={() => setIsGamificationOpen(false)}
+        sessionId={sessionId}
+      />
+
+      {/* Quiz Generator */}
+      <QuizGenerator
+        isOpen={isQuizGeneratorOpen}
+        onClose={() => setIsQuizGeneratorOpen(false)}
+        sessionId={sessionId}
+      />
+
+      {/* Collaborative Study */}
+      <CollaborativeStudy
+        isOpen={isCollaborativeOpen}
+        onClose={() => setIsCollaborativeOpen(false)}
+        sessionId={sessionId}
       />
 
       {/* Subtle background gradient */}
