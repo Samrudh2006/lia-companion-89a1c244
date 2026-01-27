@@ -108,7 +108,6 @@ export type Database = {
           importance: number | null
           key: string
           memory_type: string
-          remembered: boolean | null // Added remembered field
           session_id: string
           updated_at: string
           value: string
@@ -119,7 +118,6 @@ export type Database = {
           importance?: number | null
           key: string
           memory_type: string
-          remembered?: boolean | null // Added remembered field
           session_id: string
           updated_at?: string
           value: string
@@ -130,7 +128,6 @@ export type Database = {
           importance?: number | null
           key?: string
           memory_type?: string
-          remembered?: boolean | null // Added remembered field
           session_id?: string
           updated_at?: string
           value?: string
