@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LiaAvatarRealistic, LiaState, LiaMood } from "@/components/LiaAvatarRealistic";
 import { ModeIndicator, AssistantMode } from "@/components/ModeIndicator";
@@ -24,13 +24,17 @@ import { DailyStudyBrainPanel } from "@/components/DailyStudyBrainPanel";
 import { GamificationPanel } from "@/components/GamificationPanel";
 import { QuizGenerator } from "@/components/QuizGenerator";
 import { CollaborativeStudy } from "@/components/CollaborativeStudy";
+import { KeyboardShortcutsHelp } from "@/components/KeyboardShortcutsHelp";
+import { OfflineModeIndicator } from "@/components/OfflineModeIndicator";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useLiaChat } from "@/hooks/useLiaChat";
 import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
+import { useKeyboardShortcuts, createAppShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { 
   Sparkles, Brain, FileText, Volume2, VolumeX, Settings, 
   Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked, GraduationCap, LayoutDashboard,
-  Trophy, Users, HelpCircle
+  Trophy, Users, HelpCircle, Keyboard
 } from "lucide-react";
 import { toast } from "sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -71,10 +75,12 @@ const Index = () => {
   const [isGamificationOpen, setIsGamificationOpen] = useState(false);
   const [isQuizGeneratorOpen, setIsQuizGeneratorOpen] = useState(false);
   const [isCollaborativeOpen, setIsCollaborativeOpen] = useState(false);
+  const [isShortcutsHelpOpen, setIsShortcutsHelpOpen] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
   const [isMuted, setIsMuted] = useState(false);
   const [isFloatingMode, setIsFloatingMode] = useState(false);
   const [liaMood, setLiaMood] = useState<LiaMood>("neutral");
+  const chatInputRef = useRef<HTMLInputElement>(null);
   
   // Settings state
   const [settings, setSettings] = useState({
@@ -181,6 +187,33 @@ const Index = () => {
     }
     sendMessage(`${tool.prompt} `);
   }, [sendMessage]);
+
+  // Initialize push notifications
+  const { notifyStreakWarning, notifyPomodoroComplete } = usePushNotifications(sessionId);
+
+  // Keyboard shortcuts
+  const shortcuts = createAppShortcuts({
+    togglePomodoro: () => setIsPomodoroOpen(prev => !prev),
+    toggleFlashcards: () => setIsFlashcardsOpen(prev => !prev),
+    toggleQuiz: () => setIsQuizGeneratorOpen(prev => !prev),
+    toggleVoice: handleVoiceToggle,
+    toggleSettings: () => setIsSettingsPanelOpen(prev => !prev),
+    toggleDashboard: () => setIsDailyStudyBrainOpen(prev => !prev),
+    toggleGamification: () => setIsGamificationOpen(prev => !prev),
+    toggleStudyPlanner: () => setIsStudyPlannerOpen(prev => !prev),
+    toggleNotebook: () => setIsNotebookOpen(prev => !prev),
+    toggleProgress: () => setIsProgressOpen(prev => !prev),
+    focusChat: () => chatInputRef.current?.focus(),
+    newFlashcard: () => {
+      setIsFlashcardsOpen(true);
+      // Could trigger new card creation
+    },
+    startStudySession: () => setIsStudySessionStarterOpen(true),
+    toggleMute: handleMuteToggle,
+    showShortcuts: () => setIsShortcutsHelpOpen(true),
+  });
+
+  useKeyboardShortcuts(shortcuts, { enabled: true });
 
   // Auto-open tools panel based on mode
   useEffect(() => {
@@ -517,13 +550,32 @@ const Index = () => {
             {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
           </Tooltip>
 
+          {/* Offline Mode Indicator */}
+          <OfflineModeIndicator />
+
+          {/* Keyboard Shortcuts Help */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsShortcutsHelpOpen(true)}
+                className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+                title="Keyboard Shortcuts (?)"
+              >
+                <Keyboard className="w-5 h-5" />
+              </motion.button>
+            </TooltipTrigger>
+            <TooltipContent>Keyboard Shortcuts (?)</TooltipContent>
+          </Tooltip>
+
           {/* Settings button */}
           <motion.button
             whileHover={{ rotate: 90 }}
             transition={{ duration: 0.3 }}
             onClick={() => setIsSettingsPanelOpen(true)}
             className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
-            title="Settings"
+            title="Settings (Ctrl+,)"
           >
             <Settings className="w-5 h-5" />
           </motion.button>
@@ -779,6 +831,12 @@ const Index = () => {
         isOpen={isCollaborativeOpen}
         onClose={() => setIsCollaborativeOpen(false)}
         sessionId={sessionId}
+      />
+
+      {/* Keyboard Shortcuts Help */}
+      <KeyboardShortcutsHelp
+        isOpen={isShortcutsHelpOpen}
+        onClose={() => setIsShortcutsHelpOpen(false)}
       />
 
       {/* Subtle background gradient */}
