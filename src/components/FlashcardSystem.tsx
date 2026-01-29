@@ -1,13 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Plus, RotateCw, Trash2, Edit, Check, Brain, TrendingUp, Clock } from "lucide-react";
+import { X, Plus, RotateCw, Trash2, Edit, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { calculateSM2, SIMPLE_RATINGS } from "@/hooks/useSpacedRepetition";
 
 interface FlashcardSystemProps {
   isOpen: boolean;
@@ -23,8 +22,6 @@ interface Flashcard {
   difficulty: number;
   next_review: string | null;
   review_count: number;
-  ease_factor?: number;
-  interval?: number;
 }
 
 export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemProps) => {
@@ -89,31 +86,23 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
     toast.success("Flashcard deleted");
   };
 
-  const updateDifficulty = async (id: string, quality: number) => {
+  const updateDifficulty = async (id: string, rating: number) => {
     const card = flashcards.find(c => c.id === id);
     if (!card) return;
 
-    // Use SM-2 algorithm for spaced repetition
-    const easeFactor = card.ease_factor || 2.5;
-    const interval = card.interval || 0;
-    const repetitions = card.review_count || 0;
-
-    const sm2Result = calculateSM2(quality, easeFactor, interval, repetitions);
-
-    const nextReview = sm2Result.nextReview;
+    const newDifficulty = Math.max(1, Math.min(5, card.difficulty + (rating - 3)));
+    const daysUntilReview = Math.pow(2, newDifficulty);
+    const nextReview = new Date();
+    nextReview.setDate(nextReview.getDate() + daysUntilReview);
 
     await supabase
       .from('flashcards')
       .update({
-        difficulty: Math.round(sm2Result.easeFactor * 10), // Store ease factor as difficulty
-        review_count: sm2Result.repetitions,
+        difficulty: newDifficulty,
+        review_count: (card.review_count || 0) + 1,
         next_review: nextReview.toISOString(),
       })
       .eq('id', id);
-
-    // Show feedback based on quality
-    const rating = SIMPLE_RATINGS.find(r => r.quality === quality);
-    toast.success(`${rating?.emoji} Next review in ${getIntervalText(sm2Result.interval)}`);
 
     loadFlashcards();
     
@@ -124,15 +113,6 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
       toast.success("Study session complete! 🎉");
     }
     setShowAnswer(false);
-  };
-
-  const getIntervalText = (days: number): string => {
-    if (days === 0) return 'now';
-    if (days === 1) return '1 day';
-    if (days < 7) return `${days} days`;
-    if (days < 30) return `${Math.round(days / 7)} week(s)`;
-    if (days < 365) return `${Math.round(days / 30)} month(s)`;
-    return `${Math.round(days / 365)} year(s)`;
   };
 
   const currentCard = flashcards[currentCardIndex];
@@ -202,29 +182,29 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex flex-col items-center gap-3"
+                    className="flex gap-2"
                   >
-                    <p className="text-sm text-muted-foreground">How well did you know this?</p>
-                    <div className="flex gap-2">
-                      {SIMPLE_RATINGS.map((rating) => (
-                        <Button
-                          key={rating.quality}
-                          onClick={() => updateDifficulty(currentCard.id, rating.quality)}
-                          variant="outline"
-                          className={`flex flex-col items-center gap-1 px-4 py-3 h-auto ${
-                            rating.quality === 1 ? 'border-destructive/30 text-destructive hover:bg-destructive/10' :
-                            rating.quality === 3 ? 'border-yellow-500/30 text-yellow-500 hover:bg-yellow-500/10' :
-                            'border-lia-listening/30 text-lia-listening hover:bg-lia-listening/10'
-                          }`}
-                        >
-                          <span className="text-lg">{rating.emoji}</span>
-                          <span className="text-xs">{rating.label}</span>
-                        </Button>
-                      ))}
-                    </div>
-                    <p className="text-xs text-muted-foreground max-w-xs text-center">
-                      Using SM-2 spaced repetition algorithm for optimal review timing
-                    </p>
+                    <Button
+                      onClick={() => updateDifficulty(currentCard.id, 1)}
+                      variant="outline"
+                      className="border-red-500/30 text-red-500"
+                    >
+                      Hard
+                    </Button>
+                    <Button
+                      onClick={() => updateDifficulty(currentCard.id, 3)}
+                      variant="outline"
+                      className="border-yellow-500/30 text-yellow-500"
+                    >
+                      Good
+                    </Button>
+                    <Button
+                      onClick={() => updateDifficulty(currentCard.id, 5)}
+                      variant="outline"
+                      className="border-green-500/30 text-green-500"
+                    >
+                      Easy
+                    </Button>
                   </motion.div>
                 )}
 
