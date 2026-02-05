@@ -169,9 +169,12 @@ export type Database = {
           created_at: string
           deck_name: string | null
           difficulty: number | null
+          ease_factor: number | null
           front: string
           id: string
+          interval: number | null
           next_review: string | null
+          repetitions: number | null
           review_count: number | null
           session_id: string
         }
@@ -180,9 +183,12 @@ export type Database = {
           created_at?: string
           deck_name?: string | null
           difficulty?: number | null
+          ease_factor?: number | null
           front: string
           id?: string
+          interval?: number | null
           next_review?: string | null
+          repetitions?: number | null
           review_count?: number | null
           session_id: string
         }
@@ -191,9 +197,12 @@ export type Database = {
           created_at?: string
           deck_name?: string | null
           difficulty?: number | null
+          ease_factor?: number | null
           front?: string
           id?: string
+          interval?: number | null
           next_review?: string | null
+          repetitions?: number | null
           review_count?: number | null
           session_id?: string
         }

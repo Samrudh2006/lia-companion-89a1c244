@@ -1,10 +1,12 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Volume2, Mic, Moon, Sun, Globe, Bell, Palette, Zap, Shield } from "lucide-react";
+import { X, Volume2, Moon, Sun, Globe, Bell, Palette, Zap, Shield, CloudOff, Wifi } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { useOfflineStorage } from "@/hooks/useOfflineStorage";
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -25,6 +27,19 @@ interface SettingsPanelProps {
 }
 
 export const SettingsPanel = ({ isOpen, onClose, settings, onSettingsChange }: SettingsPanelProps) => {
+  const { permission, isSupported, requestPermission } = usePushNotifications();
+  const { isOnline, isReady } = useOfflineStorage();
+
+  const handleNotificationToggle = async (enabled: boolean) => {
+    if (enabled && permission !== 'granted') {
+      const granted = await requestPermission();
+      if (!granted) {
+        return;
+      }
+    }
+    onSettingsChange("notifications", enabled);
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -54,7 +69,18 @@ export const SettingsPanel = ({ isOpen, onClose, settings, onSettingsChange }: S
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold">Settings</h2>
-                  <p className="text-xs text-muted-foreground">Customize LIA</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-muted-foreground">Customize LIA</p>
+                    {isOnline ? (
+                      <span className="flex items-center gap-1 text-xs text-green-500">
+                        <Wifi className="w-3 h-3" /> Online
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 text-xs text-yellow-500">
+                        <CloudOff className="w-3 h-3" /> Offline
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
               <button
@@ -173,17 +199,56 @@ export const SettingsPanel = ({ isOpen, onClose, settings, onSettingsChange }: S
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
                     <Bell className="w-4 h-4 text-primary glow-icon-sm" />
-                    <h3 className="text-sm font-medium">Notifications</h3>
+                    <h3 className="text-sm font-medium">Push Notifications</h3>
                   </div>
                   
                   <div className="space-y-4 pl-6">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="notifications" className="text-sm">Enable Notifications</Label>
+                      <div>
+                        <Label htmlFor="notifications" className="text-sm">Enable Notifications</Label>
+                        <p className="text-xs text-muted-foreground">Study reminders & streak alerts</p>
+                      </div>
                       <Switch
                         id="notifications"
                         checked={settings.notifications}
-                        onCheckedChange={(checked) => onSettingsChange("notifications", checked)}
+                        onCheckedChange={handleNotificationToggle}
+                        disabled={!isSupported}
                       />
+                    </div>
+                    {!isSupported && (
+                      <p className="text-xs text-yellow-500">
+                        Push notifications not supported in this browser.
+                      </p>
+                    )}
+                    {permission === 'denied' && (
+                      <p className="text-xs text-destructive">
+                        Notifications blocked. Enable in browser settings.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Offline Study Mode */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <CloudOff className="w-4 h-4 text-primary glow-icon-sm" />
+                    <h3 className="text-sm font-medium">Offline Study Mode</h3>
+                  </div>
+                  
+                  <div className="space-y-3 pl-6">
+                    <div className="p-3 rounded-lg bg-secondary/50 border border-border">
+                      <div className="flex items-center gap-2 mb-2">
+                        {isReady ? (
+                          <span className="text-xs px-2 py-1 rounded-full bg-green-500/20 text-green-500">Active</span>
+                        ) : (
+                          <span className="text-xs px-2 py-1 rounded-full bg-yellow-500/20 text-yellow-500">Loading...</span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Flashcards auto-saved for offline study. Progress syncs when online.
+                      </p>
                     </div>
                   </div>
                 </div>

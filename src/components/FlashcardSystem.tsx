@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Plus, RotateCw, Trash2, Edit, Check } from "lucide-react";
+import { X, Plus, RotateCw, Trash2, Edit, Check, Cloud, CloudOff, Wifi, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { reviewCard, ratingToQuality, formatInterval, getProjectedIntervals } from "@/lib/sm2Algorithm";
+import { useOfflineStorage } from "@/hooks/useOfflineStorage";
 
 interface FlashcardSystemProps {
   isOpen: boolean;
@@ -22,6 +24,9 @@ interface Flashcard {
   difficulty: number;
   next_review: string | null;
   review_count: number;
+  ease_factor?: number | null;
+  interval?: number | null;
+  repetitions?: number | null;
 }
 
 export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemProps) => {
@@ -33,16 +38,45 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
   const [studyMode, setStudyMode] = useState(false);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
+  const [studyQueue, setStudyQueue] = useState<Flashcard[]>([]);
+
+  const { isOnline, isReady, saveFlashcardsOffline, getFlashcardsOffline, updateFlashcardOffline } = useOfflineStorage();
 
   const loadFlashcards = async () => {
-    const { data, error } = await supabase
-      .from('flashcards')
-      .select('*')
-      .eq('session_id', sessionId)
-      .order('created_at', { ascending: false });
+    if (isOnline) {
+      const { data, error } = await supabase
+        .from('flashcards')
+        .select('*')
+        .eq('session_id', sessionId)
+        .order('created_at', { ascending: false });
 
-    if (data) {
-      setFlashcards(data);
+      if (data) {
+        setFlashcards(data);
+        // Save to offline storage
+        if (isReady) {
+          await saveFlashcardsOffline(data.map((card: any) => ({
+            ...card,
+            easeFactor: card.ease_factor ?? 2.5,
+            interval: card.interval ?? 0,
+            lastReview: null,
+          })));
+        }
+      }
+    } else {
+      // Load from offline storage
+      const offlineCards = await getFlashcardsOffline();
+    setFlashcards(offlineCards.map(card => ({
+      id: card.id,
+      front: card.front,
+      back: card.back,
+      deck_name: card.deck_name,
+      difficulty: card.difficulty,
+      next_review: card.next_review,
+      review_count: card.review_count,
+      ease_factor: card.easeFactor,
+      interval: card.interval,
+      repetitions: 0,
+    })));
     }
   };
 
@@ -50,7 +84,25 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
     if (isOpen) {
       loadFlashcards();
     }
-  }, [isOpen, sessionId]);
+  }, [isOpen, sessionId, isOnline, isReady]);
+
+  // Build study queue with cards due for review
+  const startStudySession = useCallback(() => {
+    const now = new Date().toISOString();
+    const dueCards = flashcards.filter(card => 
+      !card.next_review || card.next_review <= now
+    );
+    
+    if (dueCards.length === 0) {
+      // No due cards, allow studying all cards
+      setStudyQueue([...flashcards]);
+    } else {
+      setStudyQueue(dueCards);
+    }
+    setCurrentCardIndex(0);
+    setShowAnswer(false);
+    setStudyMode(true);
+  }, [flashcards]);
 
   const createFlashcard = async () => {
     if (!newFront.trim() || !newBack.trim()) {
@@ -86,36 +138,68 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
     toast.success("Flashcard deleted");
   };
 
-  const updateDifficulty = async (id: string, rating: number) => {
-    const card = flashcards.find(c => c.id === id);
+  const handleRating = async (rating: 'again' | 'hard' | 'good' | 'easy') => {
+    const card = studyQueue[currentCardIndex];
     if (!card) return;
 
-    const newDifficulty = Math.max(1, Math.min(5, card.difficulty + (rating - 3)));
-    const daysUntilReview = Math.pow(2, newDifficulty);
-    const nextReview = new Date();
-    nextReview.setDate(nextReview.getDate() + daysUntilReview);
+    const quality = ratingToQuality(rating);
+    const result = reviewCard({
+      easeFactor: card.ease_factor ?? 2.5,
+      interval: card.interval ?? 0,
+      repetitions: card.repetitions ?? 0,
+    }, quality);
 
-    await supabase
-      .from('flashcards')
-      .update({
-        difficulty: newDifficulty,
-        review_count: (card.review_count || 0) + 1,
-        next_review: nextReview.toISOString(),
-      })
-      .eq('id', id);
+    const updateData = {
+      difficulty: Math.round((6 - quality) / 1.2), // Map to 1-5 scale
+      review_count: (card.review_count || 0) + 1,
+      next_review: result.nextReview.toISOString(),
+      ease_factor: result.easeFactor,
+      interval: result.interval,
+      repetitions: result.repetitions,
+    };
 
-    loadFlashcards();
-    
-    if (currentCardIndex < flashcards.length - 1) {
+    if (isOnline) {
+      await supabase
+        .from('flashcards')
+        .update(updateData)
+        .eq('id', card.id);
+    } else {
+      // Update offline
+      await updateFlashcardOffline({
+        ...card,
+        ...updateData,
+        easeFactor: result.easeFactor,
+        lastReview: new Date().toISOString(),
+      });
+    }
+
+    // Update local state
+    setFlashcards(prev => prev.map(c => 
+      c.id === card.id ? { ...c, ...updateData } : c
+    ));
+
+    // Move to next card
+    if (currentCardIndex < studyQueue.length - 1) {
       setCurrentCardIndex(prev => prev + 1);
+      setShowAnswer(false);
     } else {
       setStudyMode(false);
+      setStudyQueue([]);
       toast.success("Study session complete! 🎉");
     }
-    setShowAnswer(false);
   };
 
-  const currentCard = flashcards[currentCardIndex];
+  const currentCard = studyQueue[currentCardIndex];
+  const projectedIntervals = currentCard ? getProjectedIntervals({
+    easeFactor: currentCard.ease_factor ?? 2.5,
+    interval: currentCard.interval ?? 0,
+    repetitions: currentCard.repetitions ?? 0,
+  }) : null;
+
+  // Count due cards
+  const dueCount = flashcards.filter(card => 
+    !card.next_review || card.next_review <= new Date().toISOString()
+  ).length;
 
   return (
     <AnimatePresence>
@@ -138,8 +222,17 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
           >
             <div className="flex items-center justify-between p-6 border-b border-border">
               <div>
-                <h2 className="text-2xl font-semibold">Flashcards</h2>
-                <p className="text-sm text-muted-foreground">{flashcards.length} cards</p>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-2xl font-semibold">Flashcards</h2>
+                  {isOnline ? (
+                    <Cloud className="w-4 h-4 text-green-500" />
+                  ) : (
+                    <CloudOff className="w-4 h-4 text-yellow-500" />
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {flashcards.length} cards • {dueCount} due for review
+                </p>
               </div>
               <button onClick={onClose} className="p-2 rounded-full hover:bg-secondary">
                 <X className="w-5 h-5" />
@@ -149,7 +242,7 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
             {studyMode && currentCard ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 gap-8">
                 <div className="text-sm text-muted-foreground">
-                  Card {currentCardIndex + 1} of {flashcards.length}
+                  Card {currentCardIndex + 1} of {studyQueue.length}
                 </div>
 
                 <motion.div
@@ -182,29 +275,46 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
                   <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex gap-2"
+                      className="flex flex-col items-center gap-3"
                   >
-                    <Button
-                      onClick={() => updateDifficulty(currentCard.id, 1)}
-                      variant="outline"
-                      className="border-red-500/30 text-red-500"
-                    >
-                      Hard
-                    </Button>
-                    <Button
-                      onClick={() => updateDifficulty(currentCard.id, 3)}
-                      variant="outline"
-                      className="border-yellow-500/30 text-yellow-500"
-                    >
-                      Good
-                    </Button>
-                    <Button
-                      onClick={() => updateDifficulty(currentCard.id, 5)}
-                      variant="outline"
-                      className="border-green-500/30 text-green-500"
-                    >
-                      Easy
-                    </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={() => handleRating('again')}
+                          variant="outline"
+                          className="border-red-500/30 text-red-500 flex flex-col py-3 h-auto"
+                        >
+                          <span>Again</span>
+                          <span className="text-xs opacity-70">{formatInterval(projectedIntervals?.again || 0)}</span>
+                        </Button>
+                        <Button
+                          onClick={() => handleRating('hard')}
+                          variant="outline"
+                          className="border-orange-500/30 text-orange-500 flex flex-col py-3 h-auto"
+                        >
+                          <span>Hard</span>
+                          <span className="text-xs opacity-70">{formatInterval(projectedIntervals?.hard || 0)}</span>
+                        </Button>
+                        <Button
+                          onClick={() => handleRating('good')}
+                          variant="outline"
+                          className="border-green-500/30 text-green-500 flex flex-col py-3 h-auto"
+                        >
+                          <span>Good</span>
+                          <span className="text-xs opacity-70">{formatInterval(projectedIntervals?.good || 0)}</span>
+                        </Button>
+                        <Button
+                          onClick={() => handleRating('easy')}
+                          variant="outline"
+                          className="border-blue-500/30 text-blue-500 flex flex-col py-3 h-auto"
+                        >
+                          <span>Easy</span>
+                          <span className="text-xs opacity-70">{formatInterval(projectedIntervals?.easy || 0)}</span>
+                        </Button>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Ease: {((currentCard.ease_factor ?? 2.5) * 100).toFixed(0)}% • 
+                        Reviewed: {currentCard.review_count || 0}x
+                      </p>
                   </motion.div>
                 )}
 
@@ -230,12 +340,12 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
                       </Button>
                       {flashcards.length > 0 && (
                         <Button
-                          onClick={() => setStudyMode(true)}
+                          onClick={startStudySession}
                           variant="outline"
                           className="flex-1"
                         >
                           <RotateCw className="w-4 h-4 mr-2" />
-                          Study
+                          Study {dueCount > 0 && `(${dueCount} due)`}
                         </Button>
                       )}
                     </div>
@@ -296,7 +406,7 @@ export const FlashcardSystem = ({ isOpen, onClose, sessionId }: FlashcardSystemP
                                 </span>
                               )}
                               <span className="text-xs text-muted-foreground">
-                                Reviewed {card.review_count || 0} times
+                                {formatInterval(card.interval || 0)} • Ease: {((card.ease_factor ?? 2.5) * 100).toFixed(0)}%
                               </span>
                             </div>
                           </div>
