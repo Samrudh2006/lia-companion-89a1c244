@@ -27,6 +27,8 @@ import { CollaborativeStudy } from "@/components/CollaborativeStudy";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useLiaChat } from "@/hooks/useLiaChat";
 import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
+import { useSettings } from "@/hooks/useSettings";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { 
   Sparkles, Brain, FileText, Volume2, VolumeX, Settings, 
   Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked, GraduationCap, LayoutDashboard,
@@ -75,24 +77,29 @@ const Index = () => {
   const [isMuted, setIsMuted] = useState(false);
   const [isFloatingMode, setIsFloatingMode] = useState(false);
   const [liaMood, setLiaMood] = useState<LiaMood>("neutral");
-  
-  // Settings state
-  const [settings, setSettings] = useState({
-    voiceEnabled: true,
-    autoListen: false,
-    volume: 0.8,
-    speechRate: 1,
-    notifications: true,
-    darkMode: true,
-    language: "en-US",
-    glowEffects: true,
-    soundEffects: true,
-    privacyMode: false,
-  });
+
+  // Settings with persistence
+  const { settings, updateSettings } = useSettings(sessionId);
+
+  // Push notifications
+  const { sendStreakWarning, sendReviewDueNotification } = usePushNotifications();
+
+  // Check for streak warnings and due cards periodically
+  useEffect(() => {
+    if (!settings.notifications) return;
+
+    // Check daily at startup
+    const checkNotifications = async () => {
+      // This would check streak status and due cards
+      // For now, we just set up the infrastructure
+    };
+
+    checkNotifications();
+  }, [settings.notifications]);
 
   const handleSettingsChange = useCallback((key: string, value: any) => {
-    setSettings(prev => ({ ...prev, [key]: value }));
-  }, []);
+    updateSettings(key as any, value);
+  }, [updateSettings]);
 
   const handleVoiceTranscript = useCallback((text: string) => {
     setInterimTranscript("");
