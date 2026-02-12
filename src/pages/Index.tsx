@@ -189,18 +189,10 @@ const Index = () => {
     sendMessage(`${tool.prompt} `);
   }, [sendMessage]);
 
-  // Auto-open tools panel based on mode
+  // No auto-open tools panel based on mode anymore
   useEffect(() => {
-    if (mode === "focus") {
-      setIsAIToolsPanelOpen(true);
-      setIsStudyToolsPanelOpen(false);
-    } else if (mode === "study") {
-      setIsStudyToolsPanelOpen(true);
-      setIsAIToolsPanelOpen(false);
-    } else {
-      setIsAIToolsPanelOpen(false);
-      setIsStudyToolsPanelOpen(false);
-    }
+    setIsAIToolsPanelOpen(false);
+    setIsStudyToolsPanelOpen(false);
   }, [mode]);
 
   const lastAssistantMessage = messages.filter(m => !m.isUser).slice(-1)[0]?.text;
@@ -228,7 +220,7 @@ const Index = () => {
     );
   }
 
-  const disabledInFocusMode = mode === "focus";
+  const disabledInFocusMode = false; // No longer restrict tools by mode
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -243,8 +235,8 @@ const Index = () => {
             <Sparkles className="w-6 h-6 text-primary-foreground" />
           </motion.div>
           <div>
-            <h1 className="text-lg font-semibold text-gradient">LIA</h1>
-            <p className="text-xs text-muted-foreground">Personal AI Assistant</p>
+            <h1 className="text-lg font-semibold text-gradient">Samrudh AI</h1>
+            <p className="text-xs text-muted-foreground">Command Center (LIA v2)</p>
           </div>
         </div>
         
@@ -422,41 +414,35 @@ const Index = () => {
             {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
           </Tooltip>
           
-          {mode === "focus" && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <motion.button
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setIsAIToolsPanelOpen(true)}
-                  className="p-2 rounded-full bg-primary/20 text-primary glow-icon transition-colors opacity-50 cursor-not-allowed"
-                  title="AI Tools"
-                  disabled={true}
-                >
-                  <Zap className="w-5 h-5" />
-                </motion.button>
-              </TooltipTrigger>
-              <TooltipContent>Disabled in Focus Mode</TooltipContent>
-            </Tooltip>
-          )}
+          {/* AI Tools button - always available */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsAIToolsPanelOpen(true)}
+                className="p-2 rounded-full bg-primary/20 text-primary glow-icon transition-colors"
+                title="AI Tools"
+              >
+                <Zap className="w-5 h-5" />
+              </motion.button>
+            </TooltipTrigger>
+          </Tooltip>
           
-          {mode === "study" && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <motion.button
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setIsStudyToolsPanelOpen(true)}
-                  className={`p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  title="Study Tools"
-                  disabled={disabledInFocusMode}
-                >
-                  <BookOpen className="w-5 h-5 icon-glow-green" />
-                </motion.button>
-              </TooltipTrigger>
-              {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-            </Tooltip>
-          )}
+          {/* Study Tools button - always available */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setIsStudyToolsPanelOpen(true)}
+                className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
+                title="Study Tools"
+              >
+                <BookOpen className="w-5 h-5 icon-glow-green" />
+              </motion.button>
+            </TooltipTrigger>
+          </Tooltip>
 
           {/* Float mode button */}
           <motion.button
@@ -595,15 +581,11 @@ const Index = () => {
                 className="absolute bottom-4 left-1/2 -translate-x-1/2"
               >
                 <div className={`px-4 py-2 rounded-full flex items-center gap-2 ${
-                  mode === "study" 
-                    ? "bg-lia-listening/20 text-lia-listening border border-lia-listening/30" 
-                    : "bg-lia-thinking/20 text-lia-thinking border border-lia-thinking/30"
+                  mode === "ceo" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" :
+                  mode === "builder" ? "bg-blue-500/20 text-blue-400 border border-blue-500/30" :
+                  mode === "content" ? "bg-pink-500/20 text-pink-400 border border-pink-500/30" :
+                  "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
                 }`}>
-                  {mode === "study" ? (
-                    <BookOpen className="w-4 h-4" />
-                  ) : (
-                    <Target className="w-4 h-4" />
-                  )}
                   <span className="text-sm font-medium capitalize">{mode} Mode Active</span>
                 </div>
               </motion.div>
@@ -643,7 +625,7 @@ const Index = () => {
                     />
                   ))}
                 </div>
-                <span className="text-sm">LIA is thinking...</span>
+                <span className="text-sm">Analyzing task...</span>
               </motion.div>
             )}
           </div>
@@ -654,7 +636,7 @@ const Index = () => {
               onSend={sendMessage}
               isListening={isListening}
               onVoiceToggle={handleVoiceToggle}
-              placeholder={isSupported ? (mode === "focus" ? "Stay focused. What's next?" : 'Type a message or say "Hey LIA"...') : "Type a message..."}
+              placeholder={isSupported ? 'Give me a task...' : "Give me a task..."}
             />
           </div>
         </div>

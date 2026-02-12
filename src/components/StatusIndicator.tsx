@@ -6,10 +6,10 @@ interface StatusIndicatorProps {
 }
 
 const statusMessages = {
-  idle: "Ready to help",
-  listening: "I'm listening...",
-  thinking: "Let me think...",
-  speaking: "Speaking...",
+  idle: "Awaiting task",
+  listening: "Listening...",
+  thinking: "Analyzing...",
+  speaking: "Delivering...",
 };
 
 const statusColors = {
