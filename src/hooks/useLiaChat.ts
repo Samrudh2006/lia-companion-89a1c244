@@ -51,7 +51,7 @@ export const useLiaChat = () => {
     // Add initial greeting
     const greeting: Message = {
       id: 'initial',
-      text: "Samrudh AI Command Center online. I'm LIA v2 — your personal AI team. I operate as CEO, Builder, Content, and Operations modes. Give me a task and I'll analyze, classify, and execute. Let's build.",
+      text: "Samrudh AI Command Center — Autonomous Execution Mode online. Give me a task. I'll analyze, execute, and deliver the finished product. No guidance. No instructions. Just results.",
       isUser: false,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };

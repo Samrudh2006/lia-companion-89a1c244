@@ -31,11 +31,12 @@ import { useSettings } from "@/hooks/useSettings";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { 
   Sparkles, Brain, FileText, Volume2, VolumeX, Settings, 
-  Minimize2, Zap, BookOpen, Target, Timer, Layers, BarChart3, Calendar, BookMarked, GraduationCap, LayoutDashboard,
-  Trophy, Users, HelpCircle
+  Minimize2, Zap, BookOpen, Timer, Layers, BarChart3, Calendar, BookMarked, GraduationCap, LayoutDashboard,
+  Trophy, Users, HelpCircle, ChevronDown, Wrench
 } from "lucide-react";
 import { toast } from "sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 
 const Index = () => {
   const {
@@ -244,207 +245,82 @@ const Index = () => {
           <ModeIndicator mode={mode} onModeChange={setMode} />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {activeStudySession && (
             <StudySessionIndicator session={activeStudySession} />
           )}
 
-          {/* Gamification Hub */}
-          <Tooltip>
-            <TooltipTrigger asChild>
+          {/* Tools Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <motion.button
-                whileHover={{ scale: 1.1 }}
+                whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => setIsGamificationOpen(true)}
-                className={`p-2 rounded-full bg-yellow-500/20 text-yellow-500 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="Gamification & Achievements"
-                disabled={disabledInFocusMode}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 transition-colors text-sm font-medium"
               >
-                <Trophy className="w-5 h-5" />
+                <Wrench className="w-4 h-4" />
+                <span className="hidden sm:inline">Tools</span>
+                <ChevronDown className="w-3.5 h-3.5" />
               </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">Execution Tools</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setIsAIToolsPanelOpen(true)}>
+                <Zap className="w-4 h-4 mr-2 text-primary" />
+                AI Tools
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsNotebookOpen(true)}>
+                <BookMarked className="w-4 h-4 mr-2 text-emerald-400" />
+                Notebook
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsProgressOpen(true)}>
+                <BarChart3 className="w-4 h-4 mr-2 text-purple-400" />
+                Analytics
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-xs text-muted-foreground">Study & Focus</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setIsStudyToolsPanelOpen(true)}>
+                <BookOpen className="w-4 h-4 mr-2 text-green-400" />
+                Study Tools
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsPomodoroOpen(true)}>
+                <Timer className="w-4 h-4 mr-2 text-orange-400" />
+                Pomodoro Timer
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsFlashcardsOpen(true)}>
+                <Layers className="w-4 h-4 mr-2 text-cyan-400" />
+                Flashcards
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsQuizGeneratorOpen(true)}>
+                <HelpCircle className="w-4 h-4 mr-2 text-pink-400" />
+                Quiz Generator
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-xs text-muted-foreground">Planning & Growth</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setIsStudyPlannerOpen(true)}>
+                <Calendar className="w-4 h-4 mr-2 text-blue-400" />
+                Planner
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsStudySessionStarterOpen(true)}>
+                <GraduationCap className="w-4 h-4 mr-2 text-blue-400" />
+                Start Session
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsDailyStudyBrainOpen(true)}>
+                <LayoutDashboard className="w-4 h-4 mr-2 text-primary" />
+                Daily Brain
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsGamificationOpen(true)}>
+                <Trophy className="w-4 h-4 mr-2 text-yellow-500" />
+                Achievements
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsCollaborativeOpen(true)}>
+                <Users className="w-4 h-4 mr-2 text-cyan-400" />
+                Collaborate
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-          {/* Quiz Generator */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsQuizGeneratorOpen(true)}
-                className={`p-2 rounded-full bg-pink-500/20 text-pink-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="AI Quiz Generator"
-                disabled={disabledInFocusMode}
-              >
-                <HelpCircle className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
-
-          {/* Collaborative Study */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsCollaborativeOpen(true)}
-                className={`p-2 rounded-full bg-cyan-500/20 text-cyan-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="Collaborative Study"
-                disabled={disabledInFocusMode}
-              >
-                <Users className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
-
-          {/* Daily Study Brain button */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsDailyStudyBrainOpen(true)}
-                className={`p-2 rounded-full bg-primary/20 text-primary transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="Daily Study Brain"
-                disabled={disabledInFocusMode}
-              >
-                <LayoutDashboard className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
-
-          {/* Mode-specific tools button */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsStudySessionStarterOpen(true)}
-                className={`p-2 rounded-full bg-blue-500/20 text-blue-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="Start Study Session"
-                disabled={disabledInFocusMode}
-              >
-                <GraduationCap className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsStudyPlannerOpen(true)}
-                className={`p-2 rounded-full bg-blue-500/20 text-blue-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="AI Study Planner"
-                disabled={disabledInFocusMode}
-              >
-                <Calendar className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsNotebookOpen(true)}
-                className={`p-2 rounded-full bg-emerald-500/20 text-emerald-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="Study Notebook"
-                disabled={disabledInFocusMode}
-              >
-                <BookMarked className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsProgressOpen(true)}
-                className={`p-2 rounded-full bg-purple-500/20 text-purple-400 transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="Progress Analytics"
-                disabled={disabledInFocusMode}
-              >
-                <BarChart3 className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsPomodoroOpen(true)}
-                className={`p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="Pomodoro Timer"
-                disabled={disabledInFocusMode}
-              >
-                <Timer className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsFlashcardsOpen(true)}
-                className={`p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="Flashcards"
-                disabled={disabledInFocusMode}
-              >
-                <Layers className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
-          
-          {/* AI Tools button - always available */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsAIToolsPanelOpen(true)}
-                className="p-2 rounded-full bg-primary/20 text-primary glow-icon transition-colors"
-                title="AI Tools"
-              >
-                <Zap className="w-5 h-5" />
-              </motion.button>
-            </TooltipTrigger>
-          </Tooltip>
-          
-          {/* Study Tools button - always available */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => setIsStudyToolsPanelOpen(true)}
-                className="p-2 rounded-full bg-lia-listening/20 text-lia-listening transition-colors"
-                title="Study Tools"
-              >
-                <BookOpen className="w-5 h-5 icon-glow-green" />
-              </motion.button>
-            </TooltipTrigger>
-          </Tooltip>
-
-          {/* Float mode button */}
+          {/* Core actions - keep visible */}
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.95 }}
@@ -452,10 +328,9 @@ const Index = () => {
             className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
             title="Floating widget mode"
           >
-            <Minimize2 className="w-5 h-5" />
+            <Minimize2 className="w-4 h-4" />
           </motion.button>
 
-          {/* Mute button */}
           <button
             onClick={handleMuteToggle}
             className={`p-2 rounded-full transition-colors ${
@@ -463,54 +338,39 @@ const Index = () => {
             }`}
             title={isMuted ? "Unmute voice" : "Mute voice"}
           >
-            {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
 
-          {/* Memory panel button */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => setIsMemoryPanelOpen(prev => !prev)}
-                className={`relative p-2 rounded-full transition-colors ${
-                  isMemoryPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
-                } ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="View memories"
-                disabled={disabledInFocusMode}
-              >
-                <Brain className="w-5 h-5" />
-                {memories.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
-                    {memories.length}
-                  </span>
-                )}
-              </button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
+          <button
+            onClick={() => setIsMemoryPanelOpen(prev => !prev)}
+            className={`relative p-2 rounded-full transition-colors ${
+              isMemoryPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
+            }`}
+            title="Memories"
+          >
+            <Brain className="w-4 h-4" />
+            {memories.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-primary text-primary-foreground text-[10px] rounded-full flex items-center justify-center">
+                {memories.length}
+              </span>
+            )}
+          </button>
 
-          {/* Document panel button */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => setIsDocumentPanelOpen(prev => !prev)}
-                className={`relative p-2 rounded-full transition-colors ${
-                  isDocumentPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
-                } ${disabledInFocusMode ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title="View documents"
-                disabled={disabledInFocusMode}
-              >
-                <FileText className="w-5 h-5" />
-                {documents.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
-                    {documents.length}
-                  </span>
-                )}
-              </button>
-            </TooltipTrigger>
-            {disabledInFocusMode && <TooltipContent>Disabled in Focus Mode</TooltipContent>}
-          </Tooltip>
+          <button
+            onClick={() => setIsDocumentPanelOpen(prev => !prev)}
+            className={`relative p-2 rounded-full transition-colors ${
+              isDocumentPanelOpen ? "bg-primary/20 text-primary" : "hover:bg-secondary text-muted-foreground"
+            }`}
+            title="Documents"
+          >
+            <FileText className="w-4 h-4" />
+            {documents.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-primary text-primary-foreground text-[10px] rounded-full flex items-center justify-center">
+                {documents.length}
+              </span>
+            )}
+          </button>
 
-          {/* Settings button */}
           <motion.button
             whileHover={{ rotate: 90 }}
             transition={{ duration: 0.3 }}
@@ -518,7 +378,7 @@ const Index = () => {
             className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
             title="Settings"
           >
-            <Settings className="w-5 h-5" />
+            <Settings className="w-4 h-4" />
           </motion.button>
         </div>
       </header>
