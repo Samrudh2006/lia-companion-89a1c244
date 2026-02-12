@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
-import { MessageCircle, BookOpen, Target } from "lucide-react";
+import { Crown, Wrench, PenTool, Activity } from "lucide-react";
 
-export type AssistantMode = "default" | "study" | "focus";
+export type AssistantMode = "default" | "ceo" | "builder" | "content" | "operations";
 
 interface ModeIndicatorProps {
   mode: AssistantMode;
@@ -9,14 +9,16 @@ interface ModeIndicatorProps {
 }
 
 const modes = [
-  { id: "default" as const, label: "Default", icon: MessageCircle, description: "Friendly conversation" },
-  { id: "study" as const, label: "Study", icon: BookOpen, description: "Patient teaching" },
-  { id: "focus" as const, label: "Focus", icon: Target, description: "Minimal distractions" },
+  { id: "default" as const, label: "Auto", icon: Activity, description: "Auto-detect mode" },
+  { id: "ceo" as const, label: "CEO", icon: Crown, description: "Task routing & planning" },
+  { id: "builder" as const, label: "Builder", icon: Wrench, description: "Technical execution" },
+  { id: "content" as const, label: "Content", icon: PenTool, description: "Writing & branding" },
+  { id: "operations" as const, label: "Ops", icon: Activity, description: "Tracking & productivity" },
 ];
 
 export const ModeIndicator = ({ mode, onModeChange }: ModeIndicatorProps) => {
   return (
-    <div className="flex gap-2 p-1 rounded-full bg-secondary/50 backdrop-blur-sm border border-border/50">
+    <div className="flex gap-1 p-1 rounded-full bg-secondary/50 backdrop-blur-sm border border-border/50">
       {modes.map((m) => {
         const Icon = m.icon;
         const isActive = mode === m.id;
@@ -25,7 +27,8 @@ export const ModeIndicator = ({ mode, onModeChange }: ModeIndicatorProps) => {
           <button
             key={m.id}
             onClick={() => onModeChange(m.id)}
-            className="relative px-4 py-2 rounded-full transition-colors duration-300"
+            className="relative px-3 py-1.5 rounded-full transition-colors duration-300"
+            title={m.description}
           >
             {isActive && (
               <motion.div
@@ -34,9 +37,9 @@ export const ModeIndicator = ({ mode, onModeChange }: ModeIndicatorProps) => {
                 transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
               />
             )}
-            <span className="relative flex items-center gap-2">
-              <Icon className={`w-4 h-4 transition-colors ${isActive ? "text-primary" : "text-muted-foreground"}`} />
-              <span className={`text-sm font-medium transition-colors ${isActive ? "text-foreground" : "text-muted-foreground"}`}>
+            <span className="relative flex items-center gap-1.5">
+              <Icon className={`w-3.5 h-3.5 transition-colors ${isActive ? "text-primary" : "text-muted-foreground"}`} />
+              <span className={`text-xs font-medium transition-colors ${isActive ? "text-foreground" : "text-muted-foreground"}`}>
                 {m.label}
               </span>
             </span>

@@ -23,7 +23,7 @@ interface Document {
   content: string;
 }
 
-export type AssistantMode = 'default' | 'study' | 'focus';
+export type AssistantMode = 'default' | 'ceo' | 'builder' | 'content' | 'operations';
 export type LiaState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
 export interface ActiveStudySession {
@@ -51,7 +51,7 @@ export const useLiaChat = () => {
     // Add initial greeting
     const greeting: Message = {
       id: 'initial',
-      text: "Hello! I'm LIA, your personal AI assistant. I can help you study, stay focused, and remember important things about you. Say \"Hey LIA\" or type a message to start talking with me.",
+      text: "Samrudh AI Command Center online. I'm LIA v2 — your personal AI team. I operate as CEO, Builder, Content, and Operations modes. Give me a task and I'll analyze, classify, and execute. Let's build.",
       isUser: false,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
@@ -274,11 +274,15 @@ export const useLiaChat = () => {
 
     // Check for mode commands
     const lowerText = text.toLowerCase();
-    if (lowerText.includes('study mode on') || lowerText.includes('help me study') || lowerText.includes('teach me')) {
-      setMode('study');
-    } else if (lowerText.includes('focus mode on')) {
-      setMode('focus');
-    } else if (lowerText.includes('default mode') || lowerText.includes('normal mode')) {
+    if (lowerText.includes('ceo mode') || lowerText.includes('plan this') || lowerText.includes('break this down')) {
+      setMode('ceo');
+    } else if (lowerText.includes('builder mode') || lowerText.includes('code this') || lowerText.includes('build this')) {
+      setMode('builder');
+    } else if (lowerText.includes('content mode') || lowerText.includes('write this') || lowerText.includes('draft this')) {
+      setMode('content');
+    } else if (lowerText.includes('ops mode') || lowerText.includes('operations mode') || lowerText.includes('track this')) {
+      setMode('operations');
+    } else if (lowerText.includes('auto mode') || lowerText.includes('default mode')) {
       setMode('default');
     }
 
